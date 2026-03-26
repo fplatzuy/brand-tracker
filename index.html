@@ -1,0 +1,1221 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Brand Tracker">
+<title>Brand Tracker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300;9..144,400;9..144,500&family=Outfit:wght@300;400;500;600&display=swap" rel="stylesheet">
+<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore-compat.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+:root{
+  --bg:#f6f7fb;
+  --surface:#ffffff;
+  --surface2:#f0f1f5;
+  --sidebar:#1a1f36;
+  --text:#323338;
+  --text2:#676879;
+  --text3:#c5c7d4;
+  --border:#e6e9ef;
+  --border2:#d0d4e4;
+  --accent:#0073ea;
+  --accent2:#0060c2;
+  --green:#00c875;--green-bg:#e6faf3;
+  --orange:#fdab3d;--orange-bg:#fff4e4;
+  --red:#e2445c;--red-bg:#ffeef0;
+  --purple:#a25ddc;--purple-bg:#f3ecfc;
+  --blue:#579bfc;--blue-bg:#e8f0fd;
+  --milho:#579bfc;--milho-bg:#ddeeff;
+  --energy:#00c875;--energy-bg:#e6faf3;
+  --tumar:#a25ddc;--tumar-bg:#f3ecfc;
+  --sh:0 1px 4px rgba(0,0,0,.08);
+  --sh-md:0 4px 16px rgba(0,0,0,.10);
+  --sh-lg:0 8px 32px rgba(0,0,0,.14);
+  --r:4px;--rl:8px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Outfit',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;font-size:14px;line-height:1.4}
+.load-wrap{display:flex;align-items:center;justify-content:center;min-height:100vh;flex-direction:column;gap:12px;background:var(--sidebar)}
+.load-spin{width:32px;height:32px;border:3px solid rgba(255,255,255,.15);border-top-color:var(--accent);border-radius:50%;animation:spin .7s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.load-txt{font-size:13px;color:rgba(255,255,255,.45)}
+.login-wrap{display:flex;align-items:center;justify-content:center;min-height:100vh;background:var(--sidebar);padding:20px}
+.login-card{background:#fff;border-radius:12px;padding:40px;width:100%;max-width:400px;box-shadow:var(--sh-lg)}
+.login-mark{width:44px;height:44px;background:var(--accent);border-radius:10px;display:flex;align-items:center;justify-content:center;color:#fff;font-size:16px;font-weight:800;margin:0 auto 10px}
+.login-title{font-size:20px;font-weight:700;color:var(--text);text-align:center}
+.login-sub{font-size:13px;color:var(--text2);text-align:center;margin-top:3px;margin-bottom:28px}
+.lform{display:flex;flex-direction:column;gap:14px}
+.lbl{display:block;font-size:11px;font-weight:600;color:var(--text2);margin-bottom:5px;text-transform:uppercase;letter-spacing:.04em}
+.lin{width:100%;padding:10px 14px;border:1.5px solid var(--border2);border-radius:var(--rl);font-family:'Outfit',sans-serif;font-size:14px;color:var(--text);background:#fff;outline:none;transition:border-color .15s}
+.lin:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(0,115,234,.12)}
+.lbtn{background:var(--accent);color:#fff;border:none;border-radius:var(--rl);padding:11px;font-size:14px;font-weight:600;font-family:'Outfit',sans-serif;cursor:pointer;width:100%;transition:background .15s}
+.lbtn:hover{background:var(--accent2)}
+.lbtn:active{transform:scale(.98)}
+.lerr{background:var(--red-bg);border:1.5px solid #f5c0c8;border-radius:var(--rl);padding:9px 13px;font-size:13px;color:var(--red);display:none}
+.lswitch{text-align:center;font-size:13px;color:var(--text2);margin-top:4px}
+.lswitch span{color:var(--accent);cursor:pointer;font-weight:600}
+.layout{display:flex;height:100vh;overflow:hidden}
+.sidebar{width:220px;min-width:220px;background:var(--sidebar);display:flex;flex-direction:column;overflow-y:auto}
+.logo{padding:16px;display:flex;align-items:center;gap:10px;border-bottom:1px solid rgba(255,255,255,.07)}
+.logo-mark{width:28px;height:28px;background:var(--accent);border-radius:7px;display:flex;align-items:center;justify-content:center;color:#fff;font-size:12px;font-weight:800;flex-shrink:0}
+.logo-name{font-size:13px;font-weight:700;color:#fff}
+.logo-user{font-size:10px;color:rgba(255,255,255,.3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.nav{padding:8px 0;flex:1}
+.nav-sec{padding:14px 16px 4px;font-size:10px;font-weight:700;color:rgba(255,255,255,.22);letter-spacing:.12em;text-transform:uppercase}
+.nav-item{display:flex;align-items:center;gap:8px;padding:7px 16px;font-size:13px;color:rgba(255,255,255,.6);cursor:pointer;border:none;background:none;width:100%;text-align:left;font-family:'Outfit',sans-serif;transition:all .12s;border-radius:6px;margin:1px 6px;width:calc(100% - 12px)}
+.nav-item:hover{color:#fff;background:rgba(255,255,255,.08)}
+.nav-item.on{color:#fff;background:rgba(255,255,255,.13);font-weight:600}
+.nav-item.on .ni{color:var(--accent)}
+.ni{font-size:14px;width:18px;text-align:center;flex-shrink:0}
+.nbadge{margin-left:auto;background:var(--red);color:#fff;font-size:10px;font-weight:700;border-radius:100px;padding:1px 6px;min-width:18px;text-align:center}
+.sb-bot{padding:10px 16px 16px;border-top:1px solid rgba(255,255,255,.07);display:flex;flex-direction:column;gap:1px}
+.sb-link{display:flex;align-items:center;gap:8px;font-size:12px;color:rgba(255,255,255,.32);cursor:pointer;background:none;border:none;font-family:'Outfit',sans-serif;padding:6px 0;transition:color .12s;width:100%;text-align:left}
+.sb-link:hover{color:rgba(255,255,255,.7)}
+.main{flex:1;overflow-y:auto;background:var(--bg)}
+.mi{padding:0}
+/* PAGE HEADER */
+.ph{padding:20px 24px 16px;background:var(--surface);border-bottom:1px solid var(--border);display:flex;align-items:flex-start;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.pt{font-size:22px;font-weight:700;color:var(--text);letter-spacing:-.02em}
+.ps{font-size:12px;color:var(--text2);margin-top:2px}
+.pac{display:flex;gap:7px;align-items:center;flex-wrap:wrap}
+/* BUTTONS */
+.btn{display:inline-flex;align-items:center;gap:6px;padding:7px 14px;border-radius:var(--rl);font-size:13px;font-weight:500;cursor:pointer;border:none;font-family:'Outfit',sans-serif;transition:all .12s;white-space:nowrap}
+.btn:active{transform:scale(.98)}
+.bp{background:var(--accent);color:#fff}
+.bp:hover{background:var(--accent2)}
+.bs{background:#fff;color:var(--text);border:1.5px solid var(--border2)}
+.bs:hover{background:var(--surface2)}
+.bd{background:var(--red-bg);color:var(--red);border:1.5px solid #f5c0c8}
+.bd:hover{background:#ffe0e5}
+.bgr{background:var(--green-bg);color:#007a47;border:1.5px solid #9fe8cc}
+.btn-sm{padding:4px 10px;font-size:12px;border-radius:6px}
+.btn-xs{padding:2px 7px;font-size:11px;border-radius:5px}
+.btn-ico{width:26px;height:26px;padding:0;justify-content:center;border-radius:6px}
+/* STATS */
+.sg{display:flex;gap:10px;padding:14px 24px;flex-wrap:wrap;background:var(--bg);border-bottom:1px solid var(--border)}
+.sc{background:var(--surface);border:1px solid var(--border);border-radius:var(--rl);padding:12px 16px;flex:1;min-width:100px;box-shadow:var(--sh);position:relative;overflow:hidden}
+.sc::before{content:'';position:absolute;top:0;left:0;right:0;height:3px}
+.sc-sin::before{background:#c4c4c4}.sc-cont::before{background:var(--blue)}.sc-conv::before{background:var(--orange)}.sc-esp::before{background:var(--purple)}.sc-neg::before{background:var(--red)}.sc-cons::before{background:var(--green)}.sc-total::before{background:var(--accent)}
+.slbl{font-size:10px;color:var(--text2);font-weight:600;letter-spacing:.04em;text-transform:uppercase;margin-bottom:6px}
+.snum{font-size:24px;font-weight:700;color:var(--text);line-height:1}
+.sc-cons .snum{color:var(--green)}
+/* FILTERS */
+.fb{display:flex;gap:6px;padding:10px 24px;flex-wrap:wrap;align-items:center;background:var(--surface);border-bottom:1px solid var(--border)}
+.sw{position:relative;flex:1;min-width:160px;max-width:260px}
+.si{position:absolute;left:9px;top:50%;transform:translateY(-50%);color:var(--text3);font-size:13px;pointer-events:none}
+.sw input{padding-left:30px;width:100%}
+input,select,textarea{background:#fff;border:1.5px solid var(--border);border-radius:var(--rl);color:var(--text);font-family:'Outfit',sans-serif;font-size:13px;padding:7px 10px;outline:none;transition:border-color .15s}
+input:focus,select:focus,textarea:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(0,115,234,.08)}
+select{cursor:pointer;background:#fff}
+textarea{resize:vertical;line-height:1.6}
+/* CO CHIPS */
+.co-chips{display:flex;gap:4px;align-items:center}
+.co-chip{display:inline-flex;align-items:center;gap:4px;padding:4px 11px;border-radius:100px;font-size:11.5px;font-weight:600;cursor:pointer;border:1.5px solid transparent;transition:all .12s;user-select:none}
+.co-chip.milho.on{background:var(--milho-bg);color:#1756a9;border-color:#b3d3fa}
+.co-chip.energy.on{background:var(--energy-bg);color:#007a47;border-color:#9fe8cc}
+.co-chip.tumar.on{background:var(--tumar-bg);color:#6b33a0;border-color:#d4aeee}
+.co-chip.off{background:var(--surface2);color:var(--text3);border-color:var(--border)}
+/* SORT */
+.sortbar{display:flex;gap:4px;align-items:center;padding:8px 24px;flex-wrap:wrap;border-bottom:1px solid var(--border);background:var(--bg)}
+.sort-lbl{font-size:11px;color:var(--text3);margin-right:2px}
+.sortbtn{padding:3px 9px;border-radius:100px;font-size:11px;font-weight:500;border:1px solid var(--border);background:#fff;color:var(--text2);cursor:pointer;transition:all .12s;font-family:'Outfit',sans-serif}
+.sortbtn:hover{border-color:var(--accent);color:var(--accent)}
+.sortbtn.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+/* BRAND LIST */
+.bl{display:flex;flex-direction:column}
+.bc{display:grid;grid-template-columns:1fr 85px 110px 130px 85px 70px;align-items:stretch;gap:0;background:var(--surface);border-bottom:1px solid var(--border);cursor:pointer;transition:background .1s}
+.bc:hover{background:#f0f4ff}
+.bc>*{padding:9px 12px;border-right:1px solid var(--border);display:flex;align-items:center;min-width:0}
+.bc>*:last-child{border-right:none;justify-content:flex-end;gap:4px}
+.bname{font-size:13px;font-weight:500;color:var(--text);line-height:1.3}
+.bnote{font-size:11px;color:var(--text2);margin-top:1px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.odp{display:inline-block;background:var(--red-bg);color:var(--red);font-size:9px;font-weight:700;border-radius:100px;padding:1px 5px;margin-left:5px;vertical-align:middle;border:1px solid #f5c0c8}
+.lh{display:grid;grid-template-columns:1fr 85px 110px 130px 85px 70px;gap:0;background:var(--surface2);border-bottom:2px solid var(--border);border-top:1px solid var(--border)}
+.lh>span{padding:7px 12px;font-size:11px;font-weight:700;color:var(--text2);text-transform:uppercase;letter-spacing:.06em;border-right:1px solid var(--border)}
+.lh>span:last-child{border-right:none}
+/* STATUS PILLS (Monday colored rectangles) */
+.badge{display:inline-flex;align-items:center;justify-content:center;font-size:11.5px;font-weight:700;padding:3px 9px;border-radius:3px;white-space:nowrap;text-transform:uppercase;letter-spacing:.03em}
+.b-sin{background:#c4c4c4;color:#fff}
+.b-cont{background:var(--blue);color:#fff}
+.b-conv{background:var(--orange);color:#fff}
+.b-esp{background:var(--purple);color:#fff}
+.b-cons{background:var(--green);color:#fff}
+.b-neg{background:var(--red);color:#fff}
+.b-noenc{background:#ff642e;color:#fff}
+/* Company tags */
+.cotag{font-size:10px;font-weight:700;padding:2px 8px;border-radius:3px;white-space:nowrap;letter-spacing:.04em}
+.co-m{background:var(--milho-bg);color:#1756a9}
+.co-e{background:var(--energy-bg);color:#007a47}
+.co-t{background:var(--tumar-bg);color:#6b33a0}
+.co-j{background:#fff4e4;color:#b35b00}
+.co-et{background:#f0f4ff;color:#555}
+.cattag{font-size:11px;color:var(--text2)}
+/* Priority */
+.p-alta{background:var(--red-bg);color:var(--red);font-size:10px;padding:2px 6px}
+.p-media{background:var(--orange-bg);color:#b35b00;font-size:10px;padding:2px 6px}
+.p-baja{background:var(--surface2);color:var(--text2);font-size:10px;padding:2px 6px}
+/* Mail button */
+.mailbtn{display:flex;align-items:center;gap:3px;padding:3px 7px;border-radius:5px;font-size:10px;font-weight:600;background:var(--green-bg);color:#007a47;border:1px solid #9fe8cc;cursor:pointer;font-family:'Outfit',sans-serif;white-space:nowrap}
+.mailbtn:hover{background:#c8f4e2}
+/* CO SECTIONS (home/pendientes) */
+.co-section{margin-bottom:16px;border-radius:var(--rl);overflow:hidden;box-shadow:var(--sh);border:1px solid var(--border)}
+.co-section-hdr{display:flex;align-items:center;gap:10px;padding:10px 16px;background:var(--surface);border-bottom:1px solid var(--border)}
+.co-section-hdr.milho{border-left:4px solid var(--milho)}
+.co-section-hdr.energy{border-left:4px solid var(--energy)}
+.co-section-hdr.tumar{border-left:4px solid var(--tumar)}
+.co-name{font-size:14px;font-weight:700;color:var(--text);flex:1}
+.co-count{font-size:12px;color:var(--text2);background:var(--surface2);border-radius:100px;padding:1px 9px}
+.cat-section{background:var(--surface)}
+.cat-hdr{display:flex;align-items:center;gap:7px;padding:6px 12px;background:var(--bg);border-bottom:1px solid var(--border)}
+.cat-icon{font-size:13px}
+.cat-name{font-size:11px;font-weight:700;color:var(--text2);text-transform:uppercase;letter-spacing:.06em}
+.cat-cnt{font-size:11px;color:var(--text3);margin-left:auto}
+.pg{margin-bottom:16px;border-radius:var(--rl);overflow:hidden;box-shadow:var(--sh);border:1px solid var(--border);background:var(--surface)}
+.pg-title{font-size:13px;font-weight:700;color:var(--text);padding:10px 16px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;background:var(--surface)}
+.pg-cnt{font-size:12px;font-weight:400;color:var(--text2)}
+/* KANBAN */
+.kb-wrap{display:flex;gap:10px;overflow-x:auto;padding:16px 24px 24px;align-items:flex-start;-webkit-overflow-scrolling:touch}
+.kb-col{min-width:220px;width:220px;flex-shrink:0}
+.kb-hdr{padding:9px 12px;font-size:11px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;display:flex;align-items:center;justify-content:space-between;border-radius:var(--rl) var(--rl) 0 0}
+.kb-body{background:var(--surface2);border:1px solid var(--border);border-top:none;border-radius:0 0 var(--rl) var(--rl);padding:6px;min-height:180px;transition:background .12s}
+.kb-body.dov{background:var(--blue-bg);border-color:var(--accent)}
+.kb-card{background:#fff;border:1px solid var(--border);border-radius:var(--r);padding:10px 11px;margin-bottom:5px;cursor:pointer;box-shadow:var(--sh);transition:all .12s}
+.kb-card:hover{box-shadow:var(--sh-md);transform:translateY(-1px)}
+.kb-brand{font-size:13px;font-weight:600;color:var(--text);margin-bottom:3px;line-height:1.3}
+.kb-meta{font-size:11px;color:var(--text2);display:flex;flex-wrap:wrap;gap:3px}
+.kb-btns{display:flex;gap:3px;margin-top:6px}
+.kbtn{flex:1;padding:3px;font-size:10px;font-weight:600;border-radius:5px;border:1px solid var(--border);background:var(--surface2);color:var(--text2);cursor:pointer;font-family:'Outfit',sans-serif;text-align:center;transition:all .12s}
+.kbtn:hover{background:var(--accent);color:#fff;border-color:var(--accent)}
+.kbtn:disabled{opacity:.3;cursor:not-allowed}
+/* REMINDERS */
+.rc{display:flex;align-items:center;gap:14px;background:var(--surface);border:1px solid var(--border);border-radius:var(--rl);padding:13px 16px;cursor:pointer;box-shadow:var(--sh);margin-bottom:6px;transition:all .12s}
+.rc:hover{box-shadow:var(--sh-md);transform:translateX(2px)}
+.rc.urg{border-left:4px solid var(--red)}.rc.wrn{border-left:4px solid var(--orange)}.rc.ok{border-left:4px solid var(--green)}
+.ri{flex:1}
+.rbrand{font-size:13px;font-weight:600;color:var(--text)}
+.rdet{font-size:11.5px;color:var(--text2);margin-top:2px}
+.ract{font-size:12px;font-weight:600;margin-top:4px}
+.urg .ract{color:var(--red)}.wrn .ract{color:#b35b00}.ok .ract{color:#007a47}
+.rdp{display:flex;flex-direction:column;align-items:center;min-width:52px;padding:8px;border-radius:var(--rl)}
+.rdn{font-size:22px;font-weight:700;line-height:1}
+.rdl{font-size:9px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;margin-top:2px}
+.urg .rdp{background:var(--red-bg);color:var(--red)}.wrn .rdp{background:var(--orange-bg);color:#b35b00}.ok .rdp{background:var(--green-bg);color:#007a47}
+/* ACHIEVED */
+.ag{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px}
+.acard{background:var(--surface);border:1px solid var(--border);border-radius:var(--rl);padding:18px;box-shadow:var(--sh);transition:all .12s;position:relative;overflow:hidden}
+.acard:hover{box-shadow:var(--sh-md);transform:translateY(-2px)}
+.acard::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;background:var(--green)}
+.abrand{font-size:16px;font-weight:700;color:var(--text);margin-bottom:8px}
+.ameta{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:8px}
+.adate{display:inline-flex;align-items:center;gap:5px;background:var(--green-bg);color:#007a47;font-size:12px;font-weight:600;border-radius:5px;padding:4px 10px;margin-top:4px}
+/* DASHBOARD */
+.dg{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:14px}
+.dc{background:var(--surface);border:1px solid var(--border);border-radius:var(--rl);padding:18px;box-shadow:var(--sh)}
+.dct{font-size:11px;font-weight:700;color:var(--text2);text-transform:uppercase;letter-spacing:.06em;margin-bottom:14px}
+.act-item{display:flex;gap:9px;padding:7px 0;border-bottom:1px solid var(--border);align-items:flex-start}
+.act-item:last-child{border-bottom:none}
+.act-dot{width:7px;height:7px;border-radius:50%;margin-top:5px;flex-shrink:0;background:var(--accent)}
+.act-txt{font-size:12.5px;color:var(--text2);line-height:1.5;flex:1}
+.act-dt{font-size:11px;color:var(--text3)}
+.na-item{display:flex;align-items:flex-start;gap:10px;padding:8px 0;border-bottom:1px solid var(--border)}
+.na-item:last-child{border-bottom:none}
+.na-date{font-size:11px;font-weight:700;color:var(--orange);white-space:nowrap;min-width:52px}
+.na-brand{font-size:13px;font-weight:600;color:var(--text)}
+.na-act{font-size:11.5px;color:var(--text2);margin-top:1px}
+/* MODAL */
+.overlay{position:fixed;inset:0;background:rgba(26,31,54,.55);display:flex;align-items:flex-start;justify-content:center;z-index:200;padding:20px;overflow-y:auto;backdrop-filter:blur(4px);animation:fadeIn .15s}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+.modal{background:#fff;border-radius:10px;padding:24px 24px 20px;width:100%;max-width:580px;margin:auto;box-shadow:var(--sh-lg);animation:mIn .15s}
+@keyframes mIn{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+.mttl{font-size:18px;font-weight:700;color:var(--text);margin-bottom:2px}
+.mmeta{font-size:12px;color:var(--text2);margin-bottom:16px;display:flex;gap:5px;flex-wrap:wrap;align-items:center}
+.fr{margin-bottom:12px}
+.fr label{display:block;font-size:11px;font-weight:600;color:var(--text2);margin-bottom:4px;text-transform:uppercase;letter-spacing:.05em}
+.fr input,.fr select,.fr textarea{width:100%;padding:8px 12px;border:1.5px solid var(--border2);border-radius:var(--rl);font-family:'Outfit',sans-serif;font-size:13px;color:var(--text);background:#fff;outline:none;transition:border-color .15s}
+.fr input:focus,.fr select:focus,.fr textarea:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(0,115,234,.08)}
+.fr select{cursor:pointer}
+.fr textarea{resize:vertical;line-height:1.6}
+.fg{display:grid;grid-template-columns:1fr 1fr;gap:11px}
+.fg3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:9px}
+.mdiv{height:1px;background:var(--border);margin:16px 0}
+.mtabs{display:flex;border-bottom:2px solid var(--border);margin-bottom:16px}
+.mtab{padding:8px 14px;font-size:13px;color:var(--text2);cursor:pointer;border:none;background:none;font-family:'Outfit',sans-serif;border-bottom:2px solid transparent;margin-bottom:-2px;transition:all .12s;font-weight:500}
+.mtab:hover{color:var(--text)}
+.mtab.on{color:var(--accent);border-bottom-color:var(--accent);font-weight:700}
+.mact{display:flex;gap:7px;justify-content:flex-end;margin-top:16px;align-items:center;flex-wrap:wrap}
+/* AI */
+.ai-hdr{font-size:13px;font-weight:600;color:var(--text);margin-bottom:8px;display:flex;align-items:center;gap:6px}
+.ai-hdr::before{content:'✦';color:var(--accent);font-size:11px}
+.ai-ctrl{display:flex;gap:5px;flex-wrap:wrap;margin-bottom:8px;align-items:center}
+.ai-ctrl select{font-size:12px;padding:5px 8px;border:1.5px solid var(--border);border-radius:var(--rl);background:#fff;cursor:pointer;outline:none}
+.ai-ctrl select:focus{border-color:var(--accent)}
+.ai-note{font-size:12px;color:var(--text2);background:var(--surface2);border-radius:var(--rl);padding:8px 11px;margin-bottom:8px;border:1px solid var(--border);line-height:1.7}
+.ai-res{background:var(--surface2);border:1px solid var(--border);border-radius:var(--rl);padding:11px 13px;font-size:12px;line-height:1.85;white-space:pre-wrap;max-height:220px;overflow-y:auto;color:var(--text2)}
+.ai-subj{font-size:11px;color:var(--text3);margin-bottom:4px;font-weight:500}
+.spin{display:inline-block;width:12px;height:12px;border:2px solid var(--border);border-top-color:var(--accent);border-radius:50%;animation:spin .6s linear infinite;vertical-align:middle}
+.co-tabs{display:flex;border-radius:var(--rl);overflow:hidden;border:1.5px solid var(--border);background:var(--surface2);margin-bottom:8px}
+.co-tab{flex:1;padding:7px;text-align:center;font-size:12px;font-weight:500;cursor:pointer;background:transparent;border:none;color:var(--text2);font-family:'Outfit',sans-serif;transition:all .12s}
+.co-tab.on{background:#fff;color:var(--accent);font-weight:700}
+/* LOG */
+.log-item{display:flex;gap:9px;padding:7px 0;border-bottom:1px solid var(--border);font-size:12px}
+.log-item:last-child{border-bottom:none}
+.log-dot{width:7px;height:7px;border-radius:50%;margin-top:4px;flex-shrink:0}
+.log-txt{flex:1;color:var(--text2);line-height:1.5}
+.log-dt{font-size:11px;color:var(--text3);white-space:nowrap}
+/* TEMPLATES */
+.tl{display:grid;grid-template-columns:200px 1fr;gap:14px}
+.ti{padding:8px 12px;border-radius:var(--rl);cursor:pointer;font-size:13px;color:var(--text2);transition:all .12s;border:1px solid transparent}
+.ti:hover{background:var(--surface2);color:var(--text)}
+.ti.on{background:#fff;color:var(--text);font-weight:700;border-color:var(--border);box-shadow:var(--sh)}
+.ti-lang{font-size:10px;color:var(--text3);margin-top:1px}
+.te{background:#fff;border:1.5px solid var(--border);border-radius:var(--rl);overflow:hidden;box-shadow:var(--sh)}
+.sr{display:flex;align-items:center;gap:8px;padding:9px 13px;border-bottom:1px solid var(--border);background:var(--surface2)}
+.sr label{font-size:10px;color:var(--text2);white-space:nowrap;font-weight:700;letter-spacing:.05em;text-transform:uppercase}
+.sr input{flex:1;background:transparent;border:none;padding:0;font-size:13px;outline:none;color:var(--text);box-shadow:none!important}
+.be textarea{width:100%;min-height:280px;padding:14px;background:#fff;border:none;color:var(--text2);font-family:'Outfit',sans-serif;font-size:13px;line-height:1.8;outline:none;box-shadow:none!important}
+.ta{display:flex;gap:7px;padding:10px 13px;border-top:1px solid var(--border);background:var(--surface2);align-items:center}
+/* TOAST */
+.toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%) translateY(80px);background:#1a1f36;color:#fff;border-radius:var(--rl);padding:10px 18px;font-size:13px;z-index:999;transition:transform .3s cubic-bezier(.34,1.56,.64,1);box-shadow:var(--sh-lg);white-space:nowrap}
+.toast.show{transform:translateX(-50%) translateY(0)}
+.toast.ok{background:#007a47}
+.toast.err{background:#a31515}
+/* EMPTY */
+.empty{padding:48px 20px;text-align:center;background:var(--surface);border:1px solid var(--border);border-radius:var(--rl);box-shadow:var(--sh)}
+.empty-ico{font-size:36px;margin-bottom:10px;opacity:.5}
+.empty-t{font-size:16px;font-weight:700;color:var(--text);margin-bottom:4px}
+.empty-s{font-size:13px;color:var(--text2)}
+.cbar{font-size:12px;color:var(--text3);padding:6px 24px 4px}
+/* WRAPPERS */
+.page-body{padding:16px 24px}
+::-webkit-scrollbar{width:6px;height:6px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--border2);border-radius:10px}
+@media(max-width:960px){
+  .sidebar{width:54px;min-width:54px}
+  .logo-name,.logo-user,.nav-sec,.nav-item span:not(.ni),.sb-link span{display:none}
+  .nav-item{justify-content:center;padding:12px;width:100%;margin:1px 0;border-radius:0}
+  .bc,.lh{grid-template-columns:1fr 85px 100px 36px}
+  .bc>*:nth-child(3),.lh>span:nth-child(3),
+  .bc>*:nth-child(4),.lh>span:nth-child(4),
+  .bc>*:nth-child(5),.lh>span:nth-child(5){display:none}
+  .tl,.dg{grid-template-columns:1fr}
+  .ph,.sg,.fb,.sortbar,.page-body{padding-left:12px;padding-right:12px}
+  .kb-wrap{padding:12px}
+}
+
+/* ── CRM TIMELINE ── */
+.crm-wrap{max-height:340px;overflow-y:auto;padding:4px 0}
+.crm-entry{display:flex;gap:12px;padding:10px 0;border-bottom:1px solid var(--border)}
+.crm-entry:last-child{border-bottom:none}
+.crm-icon{width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:14px;flex-shrink:0;margin-top:2px}
+.crm-body{flex:1;min-width:0}
+.crm-header{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:3px}
+.crm-type{font-size:11px;font-weight:700;color:var(--text);text-transform:uppercase;letter-spacing:.04em}
+.crm-date{font-size:11px;color:var(--text3)}
+.crm-note{font-size:13px;color:var(--text2);line-height:1.6;margin-bottom:4px}
+.crm-followup{display:inline-flex;align-items:center;gap:5px;background:var(--orange-bg);color:#b35b00;font-size:11px;font-weight:600;border-radius:5px;padding:3px 8px;border:1px solid #f5d9a0}
+.crm-add{background:var(--surface2);border:1.5px dashed var(--border2);border-radius:var(--rl);padding:14px;margin-top:10px}
+.crm-add-row{display:flex;gap:7px;align-items:flex-start;margin-bottom:8px;flex-wrap:wrap}
+.crm-type-btns{display:flex;gap:4px;flex-wrap:wrap;margin-bottom:8px}
+.crm-type-btn{padding:4px 10px;border-radius:100px;font-size:11.5px;font-weight:600;border:1.5px solid var(--border);background:#fff;color:var(--text2);cursor:pointer;font-family:'Outfit',sans-serif;transition:all .12s}
+.crm-type-btn.on{color:#fff;border-color:currentColor}
+.crm-type-btn.t-email.on{background:#579bfc;border-color:#579bfc}
+.crm-type-btn.t-call.on{background:#00c875;border-color:#00c875}
+.crm-type-btn.t-meeting.on{background:#a25ddc;border-color:#a25ddc}
+.crm-type-btn.t-note.on{background:#fdab3d;border-color:#fdab3d}
+.crm-type-btn.t-whatsapp.on{background:#25D366;border-color:#25D366}
+
+.ach-co-row{display:flex;align-items:center;gap:8px;padding:7px 10px;background:#fff;border:1.5px solid var(--border);border-radius:var(--rl);margin-bottom:6px}
+.ach-co-row input[type="date"]{font-size:12px;padding:4px 8px;flex:1}
+.ach-co-row .ach-co-lbl{font-size:12px;font-weight:600;min-width:100px}
+.ach-co-row .ach-co-check{width:16px;height:16px;cursor:pointer;accent-color:var(--green)}
+</style>
+</head>
+<body>
+<div class="load-wrap" id="loading" style="display:none"><div class="load-spin"></div><div class="load-txt">Conectando...</div></div>
+<div id="login-screen">
+  <div class="login-wrap"><div class="login-card">
+    <div style="text-align:center"><div class="login-mark">◈</div><div class="login-title">Brand Tracker</div><div class="login-sub">Fabian / Federico Portales</div></div>
+    <div id="lf" class="lform">
+      <div><label class="lbl">Email</label><input class="lin" type="email" id="le" placeholder="tu@email.com" autocomplete="email"></div>
+      <div><label class="lbl">Contraseña</label><input class="lin" type="password" id="lp" placeholder="••••••••" autocomplete="current-password" onkeydown="if(event.key==='Enter')doLogin()"></div>
+      <div class="lerr" id="lerr"></div>
+      <button class="lbtn" onclick="doLogin()">Entrar</button>
+      <div class="lswitch">¿Primera vez? <span onclick="toggleReg()">Crear cuenta</span></div>
+    </div>
+    <div id="rf" style="display:none"><div class="lform">
+      <div><label class="lbl">Email</label><input class="lin" type="email" id="re" placeholder="tu@email.com"></div>
+      <div><label class="lbl">Contraseña (mín. 6 caracteres)</label><input class="lin" type="password" id="rp" placeholder="••••••••" onkeydown="if(event.key==='Enter')doRegister()"></div>
+      <div class="lerr" id="rerr"></div>
+      <button class="lbtn" onclick="doRegister()">Crear cuenta</button>
+      <div class="lswitch">¿Ya tenés cuenta? <span onclick="toggleReg()">Entrar</span></div>
+    </div></div>
+  </div></div>
+</div>
+<div id="app" style="display:none">
+  <div class="layout">
+    <div class="sidebar">
+      <div class="logo"><div class="logo-mark">BT</div><div><div class="logo-name">Brand Tracker</div><div class="logo-user" id="udisp"></div></div></div>
+      <nav class="nav">
+        <div class="nav-sec">Overview</div>
+        <button class="nav-item" onclick="goto('home')" id="nav-home"><span class="ni">◉</span><span>Inicio</span></button>
+        <button class="nav-item" onclick="goto('dashboard')" id="nav-dashboard"><span class="ni">◈</span><span>Dashboard</span></button>
+        <div class="nav-sec">Marcas</div>
+        <button class="nav-item" onclick="goto('brands')" id="nav-brands"><span class="ni">⊡</span><span>Todas las marcas</span></button>
+        <button class="nav-item" onclick="goto('pendientes')" id="nav-pendientes"><span class="ni">◐</span><span>Pendientes</span></button>
+        <button class="nav-item" onclick="goto('kanban')" id="nav-kanban"><span class="ni">⊟</span><span>Kanban</span></button>
+        <button class="nav-item" onclick="goto('reminders')" id="nav-reminders"><span class="ni">◎</span><span>Recordatorios</span><span class="nbadge" id="rem-badge" style="display:none">0</span></button>
+        <button class="nav-item" onclick="goto('achieved')" id="nav-achieved"><span class="ni">✦</span><span>Conseguidas</span></button>
+        <button class="nav-item" onclick="goto('nointeresados')" id="nav-nointeresados"><span class="ni">✕</span><span>No interesados</span></button>
+        <button class="nav-item" onclick="goto('nointeresados')" id="nav-nointeresados"><span class="ni">✕</span><span>No interesados</span></button>
+        <div class="nav-sec">Emails</div>
+        <button class="nav-item" onclick="goto('templates')" id="nav-templates"><span class="ni">✉</span><span>Templates</span></button>
+      </nav>
+      <div class="sb-bot">
+        <button class="sb-link" onclick="exportCSV()"><span>⬇</span><span>Exportar CSV</span></button>
+        <button class="sb-link" onclick="goto('install')"><span>⊞</span><span>Instalar app</span></button>
+        <button class="sb-link" onclick="doLogout()"><span>⊗</span><span>Cerrar sesión</span></button>
+      </div>
+    </div>
+    <div class="main"><div class="mi" id="mc"></div></div>
+  </div>
+</div>
+<div class="overlay" id="overlay" style="display:none" onclick="if(event.target===this)closeModal()"><div class="modal" id="modal-content"></div></div>
+<div class="toast" id="toast"></div>
+<script>
+const FC={apiKey:"AIzaSyC2MGjUmtpy1Ke9GIlrX-7hiOzsYYV3Y1Y",authDomain:"brand-tracker-fp.firebaseapp.com",projectId:"brand-tracker-fp",storageBucket:"brand-tracker-fp.firebasestorage.app",messagingSenderId:"6841987043",appId:"1:6841987043:web:e4c3f263028f143cb03ad6"};
+firebase.initializeApp(FC);
+const auth=firebase.auth(),db=firebase.firestore();
+
+// ── COMPANIES (now 3 separate) ──
+const COMPANIES={
+  Milho:{key:'Milho',label:'Milho Brands',short:'Milho',cls:'co-m',markets:'the region',md:'Uruguay, Argentina, Paraguay, and open to expanding into new territories',portfolio:'a curated portfolio of premium international brands',sig:'Federico Portales\nCEO MilhoBrands',profile:'📎 Adjuntar: Milho Brands Company Profile',magma:true},
+  Energy:{key:'Energy',label:'Energy Brands',short:'Energy',cls:'co-e',markets:'Latin America',md:'Argentina, Uruguay, Paraguay, Chile, Colombia, Venezuela, Ecuador, Costa Rica, Peru, and the Caribbean',portfolio:'Marmot, Stanley, Camelbak, Red Wing, and others',sig:'Fabian Platzman\nNew Business Developer\nEnergy Brands\n\nCalle 59 Este, San Fco.\nPanama City, Panama',profile:'📎 Adjuntar: Energy Brands Company Profile'},
+  Tumar:{key:'Tumar',label:'Tumar Group',short:'Tumar',cls:'co-t',markets:'the region',md:'Uruguay, Paraguay, Argentina, Chile, Colombia, Venezuela, Ecuador, Costa Rica, Peru, and the Caribbean',portfolio:'Hoka, UGG, Birkenstock, ECCO, Blundstone, Goorin Bros, Fjallraven, Hydroflask, among others',sig:'Fabian Platzman\nNew Business Developer\nTumar Group',profile:'📎 Adjuntar: Tumar Group Company Profile'},
+  Joacan:{key:'Joacan',label:'Joacan S.R.L.',short:'Joacan',cls:'co-j',markets:'the region',md:'Argentina, Paraguay, Uruguay, and border duty free shops',portfolio:'Walmer, Kohler, Solo Stove, among others',sig:'Fabian Platzman\nBusiness Developer\nJoacan S.R.L.',profile:'📎 Adjuntar: Joacan Company Profile'}
+};
+const CO_KEYS=['Milho','Energy','Tumar','Joacan'];
+
+// legacy mapping for old data
+function coKey(b){
+  if(b.company==='Brizeus'||b.company==='Milho')return'Milho';
+  if(b.company==='Energy')return'Energy';
+  if(b.company==='Tumar')return'Tumar';
+  // old "Energy/Tumar" - default to Energy
+  return'Energy';
+}
+function getCo(b,sel){return COMPANIES[sel]||COMPANIES[coKey(b)]||COMPANIES.Energy}
+function fillT(txt,b,sel){const c=getCo(b,sel);return(txt||'').replace(/{{brand}}/g,b.brand).replace(/{{our_company}}/g,c.label).replace(/{{markets}}/g,c.markets).replace(/{{markets_detail}}/g,c.md).replace(/{{portfolio}}/g,c.portfolio).replace(/{{signature}}/g,c.sig)}
+
+// ── CATEGORIES ──
+const DEFAULT_CATS=['Footwear','Apparel','Home','Bags & Luggage','Sports & Outdoors','Beauty & Fragrance','Golf','Costco','Jewelry & Accessories','Kids','Electronics','Other'];
+const CAT_ICONS={'Footwear':'👟','Apparel':'👕','Home':'🏠','Bags & Luggage':'👜','Sports & Outdoors':'⛺','Beauty & Fragrance':'✨','Golf':'⛳','Costco':'🏪','Jewelry & Accessories':'💎','Kids':'🧒','Electronics':'📱','Other':'📦'};
+let customCats=[]; // user-added categories
+function allCats(){return[...DEFAULT_CATS,...customCats]}
+function catIcon(c){return CAT_ICONS[c]||'📦'}
+
+// ── STATUSES ──
+const ST=["Sin contacto","Contactado","En conversacion","Esperando respuesta","Conseguida","Negativo","Sin contacto encontrado"];
+const SL={"Sin contacto":"Sin contacto","Contactado":"Contactado","En conversacion":"En conversación","Esperando respuesta":"Esperando resp.","Conseguida":"Conseguida","Negativo":"Negativo","Sin contacto encontrado":"Sin ctcto enc."};
+const SC={"Sin contacto":"b-sin","Contactado":"b-cont","En conversacion":"b-conv","Esperando respuesta":"b-esp","Conseguida":"b-cons","Negativo":"b-neg","Sin contacto encontrado":"b-noenc"};
+const KBC=["Sin contacto","Contactado","En conversacion","Esperando respuesta","Conseguida","Negativo"];
+const KBK={"Sin contacto":"#6B7280","Contactado":"#2563EB","En conversacion":"#D97706","Esperando respuesta":"#7C3AED","Conseguida":"#059669","Negativo":"#DC2626"};
+const PR=["","Alta","Media","Baja"];
+const PC={"Alta":"p-alta","Media":"p-media","Baja":"p-baja"};
+const TT=[{k:'initial',l:'Primer contacto'},{k:'followup1',l:'Seguimiento 1'},{k:'followup2',l:'Seguimiento 2'},{k:'res_yes',l:'Resp: Interesados'},{k:'res_no',l:'Resp: No interesados'},{k:'res_dist',l:'Resp: Ya tienen distrib.'},{k:'res_info',l:'Resp: Piden más info'}];
+const CH=[{k:'email',l:'Email'},{k:'whatsapp',l:'WhatsApp'},{k:'linkedin',l:'LinkedIn'}];
+
+const DT={
+  initial_email:{s:"Distribution Partnership Inquiry – {{brand}}",b:"Hi [NAME],\n\nMy name is Fabian Platzman and I represent {{our_company}}, a company specialized in developing international brands across {{markets}} through a strong network of distributors, premium retailers, and e-commerce partners.\n\nWe currently operate in {{markets_detail}}, and we work with brands such as {{portfolio}}.\n\nWe have been following {{brand}} for some time and believe the brand has strong potential in our region. We would love to explore a partnership.\n\nI have attached our company profile for your reference.\n\nLooking forward to hearing from you.\n\nBest regards,\n{{signature}}"},
+  initial_whatsapp:{s:"Primer contacto — WhatsApp",b:"Hi [NAME], I'm Fabian from {{our_company}}. We distribute premium brands across {{markets}} and would love to explore a partnership with {{brand}}. Would you be open to a quick call? 🙏"},
+  initial_linkedin:{s:"Primer contacto — LinkedIn",b:"Hi [NAME], reaching out from {{our_company}}, distributing premium international brands across {{markets}}. I've been following {{brand}} and believe there's a strong opportunity in our region. Would love to connect!"},
+  followup1_email:{s:"Following Up – {{brand}} / {{our_company}}",b:"Hi [NAME],\n\nI wanted to follow up on my email from last week regarding the distribution of {{brand}} in {{markets}}.\n\nWe remain very interested and would love to schedule a brief call.\n\nBest regards,\n{{signature}}"},
+  followup1_whatsapp:{s:"Seguimiento 1 — WhatsApp",b:"Hi [NAME], following up on my message about {{brand}} in {{markets}}. Still very interested — would love to connect! 😊"},
+  followup2_email:{s:"Last Follow-Up – {{brand}}",b:"Hi [NAME],\n\nThis will be my last follow-up regarding {{brand}} in {{markets}}.\n\nIf the timing isn't right, I completely understand. Please keep {{our_company}} in mind for the future.\n\nBest regards,\n{{signature}}"},
+  followup2_whatsapp:{s:"Último seguimiento",b:"Hi [NAME], last follow-up re: {{brand}} in {{markets}}. Totally understand if timing isn't right — please keep us in mind! 🙏"},
+  res_yes_email:{s:"Re: {{brand}} – Next Steps",b:"Hi [NAME],\n\nThank you so much — we are genuinely excited!\n\nWe'd love to schedule a call to discuss distribution terms, product availability, and which markets to start with.\n\nPlease let me know your availability.\n\nBest regards,\n{{signature}}"},
+  res_no_email:{s:"Re: {{brand}} – Understood",b:"Hi [NAME],\n\nThank you for getting back to me. I completely understand.\n\nIf circumstances change, I'd love to revisit — {{our_company}} remains very interested in {{brand}}.\n\nBest regards,\n{{signature}}"},
+  res_dist_email:{s:"Re: {{brand}} Distribution",b:"Hi [NAME],\n\nThank you for letting me know. Could you share who currently handles {{brand}} in {{markets}}?\n\nIf rights ever become available, {{our_company}} would very much like to be considered.\n\nBest regards,\n{{signature}}"},
+  res_info_email:{s:"Re: {{brand}} – More About {{our_company}}",b:"Hi [NAME],\n\nHappy to share more!\n\n{{our_company}} specializes in distributing premium international brands across {{markets}}. We work with {{portfolio}}, across retailers and e-commerce in {{markets_detail}}.\n\nI've attached our full company profile.\n\nBest regards,\n{{signature}}"}
+};
+
+// ── INITIAL BRANDS (with proper company keys + categories) ──
+const IB=[
+  {brand:"Patagonia",company:"EnergyTumar",category:"Sports & Outdoors",sheet:"Energy/Tumar",status:"Sin contacto",notes:"",priority:"",requestedBy:"",requestedDate:"",assignedTo:"",contactName:"",contactEmail:"",nextAction:"",nextActionDate:"",markets:"",lastContactDate:"",followupCount:0,achievedDate:"",achievements:[],activityLog:[]},
+  {brand:"Darn Tough",company:"EnergyTumar",category:"Sports & Outdoors",sheet:"Energy/Tumar",status:"Sin contacto",notes:"",priority:"",requestedBy:"",requestedDate:"",assignedTo:"",contactName:"",contactEmail:"",nextAction:"",nextActionDate:"",markets:"",lastContactDate:"",followupCount:0,achievedDate:"",achievements:[],activityLog:[]},
+  {brand:"Pacsafe",company:"EnergyTumar",category:"Bags & Luggage",sheet:"Sin asignar",status:"Sin contacto",notes:"",priority:"",requestedBy:"",requestedDate:"",assignedTo:"",contactName:"",contactEmail:"",nextAction:"",nextActionDate:"",markets:"",lastContactDate:"",followupCount:0,achievedDate:"",achievements:[],activityLog:[]},
+  {brand:"La Sportiva",company:"EnergyTumar",category:"Footwear",sheet:"Sin asignar",status:"Sin contacto",notes:"",priority:"",requestedBy:"",requestedDate:"",assignedTo:"",contactName:"",contactEmail:"",nextAction:"",nextActionDate:"",markets:"",lastContactDate:"",followupCount:0,achievedDate:"",achievements:[],activityLog:[]},
+  {brand:"BEARPAW",company:"EnergyTumar",category:"Footwear",sheet:"Sin asignar",status:"Sin contacto",notes:"",priority:"",requestedBy:"",requestedDate:"",assignedTo:"",contactName:"",contactEmail:"",nextAction:"",nextActionDate:"",markets:"",lastContactDate:"",followupCount:0,achievedDate:"",achievements:[],activityLog:[]},
+  {brand:"S'well",company:"EnergyTumar",category:"Home",sheet:"Sin asignar",status:"Sin contacto",notes:"",priority:"",requestedBy:"",requestedDate:"",assignedTo:"",contactName:"",contactEmail:"",nextAction:"",nextActionDate:"",markets:"",lastContactDate:"",followupCount:0,achievedDate:"",achievements:[],activityLog:[]},
+  {brand:"Citizens of Humanity",company:"Milho",category:"Apparel",sheet:"Milho Brands",status:"Sin contacto",notes:"",priority:"",requestedBy:"",requestedDate:"",assignedTo:"",contactName:"",contactEmail:"",nextAction:"",nextActionDate:"",markets:"",lastContactDate:"",followupCount:0,achievedDate:"",achievements:[],activityLog:[]},
+  {brand:"Kamik",company:"EnergyTumar",category:"Footwear",sheet:"Energy/Tumar",status:"Sin contacto",notes:"",priority:"",requestedBy:"",requestedDate:"",assignedTo:"",contactName:"",contactEmail:"",nextAction:"",nextActionDate:"",markets:"",lastContactDate:"",followupCount:0,achievedDate:"",achievements:[],activityLog:[]},
+  {brand:"Thule",company:"EnergyTumar",category:"Bags & Luggage",sheet:"Energy/Tumar",status:"Sin contacto",notes:"",priority:"",requestedBy:"",requestedDate:"",assignedTo:"",contactName:"",contactEmail:"",nextAction:"",nextActionDate:"",markets:"",lastContactDate:"",followupCount:0,achievedDate:"",achievements:[],activityLog:[]},
+  {brand:"Ariat",company:"Tumar",category:"Footwear",sheet:"Tumar",status:"Sin contacto",notes:"",priority:"",requestedBy:"",requestedDate:"",assignedTo:"",contactName:"",contactEmail:"",nextAction:"",nextActionDate:"",markets:"",lastContactDate:"",followupCount:0,achievedDate:"",achievements:[],activityLog:[]},
+  {brand:"SeaToSummit",company:"EnergyTumar",category:"Sports & Outdoors",sheet:"Sin asignar",status:"Sin contacto",notes:"",priority:"",requestedBy:"",requestedDate:"",assignedTo:"",contactName:"",contactEmail:"",nextAction:"",nextActionDate:"",markets:"",lastContactDate:"",followupCount:0,achievedDate:"",achievements:[],activityLog:[]},
+  {brand:"Beyond Yoga",company:"EnergyTumar",category:"Apparel",sheet:"Sin asignar",status:"Sin contacto",notes:"",priority:"",requestedBy:"",requestedDate:"",assignedTo:"",contactName:"",contactEmail:"",nextAction:"",nextActionDate:"",markets:"",lastContactDate:"",followupCount:0,achievedDate:"",achievements:[],activityLog:[]},
+  {brand:"Dakine",company:"EnergyTumar",category:"Bags & Luggage",sheet:"Sin asignar",status:"Sin contacto",notes:"",priority:"",requestedBy:"",requestedDate:"",assignedTo:"",contactName:"",contactEmail:"",nextAction:"",nextActionDate:"",markets:"",lastContactDate:"",followupCount:0,achievedDate:"",achievements:[],activityLog:[]},
+  {brand:"Saxx Underwear",company:"EnergyTumar",category:"Apparel",sheet:"Energy/Tumar",status:"Sin contacto",notes:"",priority:"",requestedBy:"",requestedDate:"",assignedTo:"",contactName:"",contactEmail:"",nextAction:"",nextActionDate:"",markets:"",lastContactDate:"",followupCount:0,achievedDate:"",achievements:[],activityLog:[]},
+  {brand:"Smartwool",company:"EnergyTumar",category:"Apparel",sheet:"Energy/Tumar",status:"Sin contacto",notes:"",priority:"",requestedBy:"",requestedDate:"",assignedTo:"",contactName:"",contactEmail:"",nextAction:"",nextActionDate:"",markets:"",lastContactDate:"",followupCount:0,achievedDate:"",achievements:[],activityLog:[]},
+  {brand:"Mizuno",company:"EnergyTumar",category:"Footwear",sheet:"Energy/Tumar",status:"Sin contacto",notes:"",priority:"",requestedBy:"",requestedDate:"",assignedTo:"",contactName:"",contactEmail:"",nextAction:"",nextActionDate:"",markets:"",lastContactDate:"",followupCount:0,achievedDate:"",achievements:[],activityLog:[]},
+  {brand:"Salomon",company:"EnergyTumar",category:"Footwear",sheet:"Energy/Tumar",status:"Sin contacto",notes:"",priority:"",requestedBy:"",requestedDate:"",assignedTo:"",contactName:"",contactEmail:"",nextAction:"",nextActionDate:"",markets:"",lastContactDate:"",followupCount:0,achievedDate:"",achievements:[],activityLog:[]},
+  {brand:"AG Jeans",company:"Milho",category:"Apparel",sheet:"Milho Brands",status:"Sin contacto",notes:"",priority:"",requestedBy:"",requestedDate:"",assignedTo:"",contactName:"",contactEmail:"",nextAction:"",nextActionDate:"",markets:"",lastContactDate:"",followupCount:0,achievedDate:"",achievements:[],activityLog:[]},
+  {brand:"Cotopaxi",company:"EnergyTumar",category:"Sports & Outdoors",sheet:"Energy/Tumar",status:"Sin contacto",notes:"",priority:"",requestedBy:"",requestedDate:"",assignedTo:"",contactName:"",contactEmail:"",nextAction:"",nextActionDate:"",markets:"",lastContactDate:"",followupCount:0,achievedDate:"",achievements:[],activityLog:[]},
+  {brand:"Barbour",company:"EnergyTumar",category:"Apparel",sheet:"Energy/Tumar",status:"Sin contacto",notes:"",priority:"",requestedBy:"",requestedDate:"",assignedTo:"",contactName:"",contactEmail:"",nextAction:"",nextActionDate:"",markets:"",lastContactDate:"",followupCount:0,achievedDate:"",achievements:[],activityLog:[]},
+  {brand:"LL Bean",company:"EnergyTumar",category:"Apparel",sheet:"Energy/Tumar",status:"Sin contacto",notes:"",priority:"",requestedBy:"",requestedDate:"",assignedTo:"",contactName:"",contactEmail:"",nextAction:"",nextActionDate:"",markets:"",lastContactDate:"",followupCount:0,achievedDate:"",achievements:[],activityLog:[]},
+  {brand:"Pyrenex",company:"EnergyTumar",category:"Apparel",sheet:"Energy/Tumar",status:"Sin contacto",notes:"",priority:"",requestedBy:"",requestedDate:"",assignedTo:"",contactName:"",contactEmail:"",nextAction:"",nextActionDate:"",markets:"",lastContactDate:"",followupCount:0,achievedDate:"",achievements:[],activityLog:[]},
+  {brand:"Snowpeak",company:"EnergyTumar",category:"Sports & Outdoors",sheet:"Energy/Tumar",status:"Sin contacto",notes:"",priority:"",requestedBy:"",requestedDate:"",assignedTo:"",contactName:"",contactEmail:"",nextAction:"",nextActionDate:"",markets:"",lastContactDate:"",followupCount:0,achievedDate:"",achievements:[],activityLog:[]},
+  {brand:"Arcteryx",company:"EnergyTumar",category:"Apparel",sheet:"Energy/Tumar",status:"Sin contacto",notes:"",priority:"",requestedBy:"",requestedDate:"",assignedTo:"",contactName:"",contactEmail:"",nextAction:"",nextActionDate:"",markets:"",lastContactDate:"",followupCount:0,achievedDate:"",achievements:[],activityLog:[]},
+  {brand:"Canada Goose",company:"EnergyTumar",category:"Apparel",sheet:"Energy/Tumar",status:"Sin contacto",notes:"",priority:"",requestedBy:"",requestedDate:"",assignedTo:"",contactName:"",contactEmail:"",nextAction:"",nextActionDate:"",markets:"",lastContactDate:"",followupCount:0,achievedDate:"",achievements:[],activityLog:[]},
+  {brand:"Carhartt",company:"EnergyTumar",category:"Apparel",sheet:"Energy/Tumar",status:"Sin contacto",notes:"",priority:"",requestedBy:"",requestedDate:"",assignedTo:"",contactName:"",contactEmail:"",nextAction:"",nextActionDate:"",markets:"",lastContactDate:"",followupCount:0,achievedDate:"",achievements:[],activityLog:[]},
+  {brand:"Sorel",company:"Tumar",category:"Footwear",sheet:"Tumar",status:"Sin contacto",notes:"",priority:"",requestedBy:"",requestedDate:"",assignedTo:"",contactName:"",contactEmail:"",nextAction:"",nextActionDate:"",markets:"",lastContactDate:"",followupCount:0,achievedDate:"",achievements:[],activityLog:[]},
+  {brand:"Spanx",company:"EnergyTumar",category:"Apparel",sheet:"Energy/Tumar",status:"Sin contacto",notes:"",priority:"",requestedBy:"",requestedDate:"",assignedTo:"",contactName:"",contactEmail:"",nextAction:"",nextActionDate:"",markets:"",lastContactDate:"",followupCount:0,achievedDate:"",achievements:[],activityLog:[]},
+  {brand:"Jetboil",company:"EnergyTumar",category:"Sports & Outdoors",sheet:"Energy/Tumar",status:"Sin contacto",notes:"",priority:"",requestedBy:"",requestedDate:"",assignedTo:"",contactName:"",contactEmail:"",nextAction:"",nextActionDate:"",markets:"",lastContactDate:"",followupCount:0,achievedDate:"",achievements:[],activityLog:[]},
+  {brand:"Wacoal",company:"EnergyTumar",category:"Apparel",sheet:"Energy/Tumar",status:"Sin contacto",notes:"",priority:"",requestedBy:"",requestedDate:"",assignedTo:"",contactName:"",contactEmail:"",nextAction:"",nextActionDate:"",markets:"",lastContactDate:"",followupCount:0,achievedDate:"",achievements:[],activityLog:[]},
+  {brand:"Camelbak",company:"EnergyTumar",category:"Sports & Outdoors",sheet:"Energy/Tumar",status:"Sin contacto",notes:"",priority:"",requestedBy:"",requestedDate:"",assignedTo:"",contactName:"",contactEmail:"",nextAction:"",nextActionDate:"",markets:"",lastContactDate:"",followupCount:0,achievedDate:"",achievements:[],activityLog:[]},
+  {brand:"Veja",company:"Energy",category:"Footwear",sheet:"Energy",status:"Sin contacto",notes:"",priority:"",requestedBy:"",requestedDate:"",assignedTo:"",contactName:"",contactEmail:"",nextAction:"",nextActionDate:"",markets:"",lastContactDate:"",followupCount:0,achievedDate:"",achievements:[],activityLog:[]},
+  {brand:"The North Face",company:"EnergyTumar",category:"Apparel",sheet:"Energy/Tumar",status:"Sin contacto",notes:"",priority:"",requestedBy:"",requestedDate:"",assignedTo:"",contactName:"",contactEmail:"",nextAction:"",nextActionDate:"",markets:"",lastContactDate:"",followupCount:0,achievedDate:"",achievements:[],activityLog:[]},
+  {brand:"Muck Boots",company:"EnergyTumar",category:"Footwear",sheet:"Energy/Tumar",status:"Sin contacto",notes:"",priority:"",requestedBy:"",requestedDate:"",assignedTo:"",contactName:"",contactEmail:"",nextAction:"",nextActionDate:"",markets:"",lastContactDate:"",followupCount:0,achievedDate:"",achievements:[],activityLog:[]},
+  {brand:"Xtratuf",company:"EnergyTumar",category:"Footwear",sheet:"Energy/Tumar",status:"Sin contacto",notes:"",priority:"",requestedBy:"",requestedDate:"",assignedTo:"",contactName:"",contactEmail:"",nextAction:"",nextActionDate:"",markets:"",lastContactDate:"",followupCount:0,achievedDate:"",achievements:[],activityLog:[]},
+  {brand:"Voluspa",company:"EnergyTumar",category:"Beauty & Fragrance",sheet:"Energy/Tumar",status:"Sin contacto",notes:"",priority:"",requestedBy:"",requestedDate:"",assignedTo:"",contactName:"",contactEmail:"",nextAction:"",nextActionDate:"",markets:"",lastContactDate:"",followupCount:0,achievedDate:"",achievements:[],activityLog:[]},
+  {brand:"Nest Fragrances",company:"EnergyTumar",category:"Beauty & Fragrance",sheet:"Sin asignar",status:"Sin contacto",notes:"",priority:"",requestedBy:"",requestedDate:"",assignedTo:"",contactName:"",contactEmail:"",nextAction:"",nextActionDate:"",markets:"",lastContactDate:"",followupCount:0,achievedDate:"",achievements:[],activityLog:[]},
+  {brand:"Boy Smells",company:"EnergyTumar",category:"Beauty & Fragrance",sheet:"Sin asignar",status:"Sin contacto",notes:"",priority:"",requestedBy:"",requestedDate:"",assignedTo:"",contactName:"",contactEmail:"",nextAction:"",nextActionDate:"",markets:"",lastContactDate:"",followupCount:0,achievedDate:"",achievements:[],activityLog:[]},
+  {brand:"Jo Malone",company:"EnergyTumar",category:"Beauty & Fragrance",sheet:"Sin asignar",status:"Sin contacto",notes:"",priority:"",requestedBy:"",requestedDate:"",assignedTo:"",contactName:"",contactEmail:"",nextAction:"",nextActionDate:"",markets:"",lastContactDate:"",followupCount:0,achievedDate:"",achievements:[],activityLog:[]},
+  {brand:"Yeti",company:"EnergyTumar",category:"Home",sheet:"Energy/Tumar",status:"Sin contacto",notes:"",priority:"",requestedBy:"",requestedDate:"",assignedTo:"",contactName:"",contactEmail:"",nextAction:"",nextActionDate:"",markets:"",lastContactDate:"",followupCount:0,achievedDate:"",achievements:[],activityLog:[]},
+  {brand:"Thermos",company:"EnergyTumar",category:"Home",sheet:"Energy/Tumar",status:"Sin contacto",notes:"",priority:"",requestedBy:"",requestedDate:"",assignedTo:"",contactName:"",contactEmail:"",nextAction:"",nextActionDate:"",markets:"",lastContactDate:"",followupCount:0,achievedDate:"",achievements:[],activityLog:[]},
+  {brand:"Ember",company:"EnergyTumar",category:"Home",sheet:"Sin asignar",status:"Sin contacto",notes:"",priority:"",requestedBy:"",requestedDate:"",assignedTo:"",contactName:"",contactEmail:"",nextAction:"",nextActionDate:"",markets:"",lastContactDate:"",followupCount:0,achievedDate:"",achievements:[],activityLog:[]},
+  {brand:"Corkcicle",company:"EnergyTumar",category:"Home",sheet:"Energy/Tumar",status:"Sin contacto",notes:"",priority:"",requestedBy:"",requestedDate:"",assignedTo:"",contactName:"",contactEmail:"",nextAction:"",nextActionDate:"",markets:"",lastContactDate:"",followupCount:0,achievedDate:"",achievements:[],activityLog:[]},
+  {brand:"OXO",company:"EnergyTumar",category:"Home",sheet:"Energy/Tumar",status:"Sin contacto",notes:"",priority:"",requestedBy:"",requestedDate:"",assignedTo:"",contactName:"",contactEmail:"",nextAction:"",nextActionDate:"",markets:"",lastContactDate:"",followupCount:0,achievedDate:"",achievements:[],activityLog:[]},
+  {brand:"OWALA",company:"EnergyTumar",category:"Home",sheet:"Energy/Tumar",status:"Sin contacto",notes:"",priority:"",requestedBy:"",requestedDate:"",assignedTo:"",contactName:"",contactEmail:"",nextAction:"",nextActionDate:"",markets:"",lastContactDate:"",followupCount:0,achievedDate:"",achievements:[],activityLog:[]},
+  {brand:"Superfeet",company:"EnergyTumar",category:"Footwear",sheet:"Energy/Tumar",status:"Sin contacto",notes:"",priority:"",requestedBy:"",requestedDate:"",assignedTo:"",contactName:"",contactEmail:"",nextAction:"",nextActionDate:"",markets:"",lastContactDate:"",followupCount:0,achievedDate:"",achievements:[],activityLog:[]},
+  {brand:"Peter Millar",company:"EnergyTumar",category:"Apparel",sheet:"Energy/Tumar",status:"Sin contacto",notes:"",priority:"",requestedBy:"",requestedDate:"",assignedTo:"",contactName:"",contactEmail:"",nextAction:"",nextActionDate:"",markets:"",lastContactDate:"",followupCount:0,achievedDate:"",achievements:[],activityLog:[]},
+  {brand:"Mother",company:"EnergyTumar",category:"Apparel",sheet:"Energy/Tumar",status:"Sin contacto",notes:"",priority:"",requestedBy:"",requestedDate:"",assignedTo:"",contactName:"",contactEmail:"",nextAction:"",nextActionDate:"",markets:"",lastContactDate:"",followupCount:0,achievedDate:"",achievements:[],activityLog:[]},
+  {brand:"Madewell",company:"EnergyTumar",category:"Apparel",sheet:"Energy/Tumar",status:"Sin contacto",notes:"",priority:"",requestedBy:"",requestedDate:"",assignedTo:"",contactName:"",contactEmail:"",nextAction:"",nextActionDate:"",markets:"",lastContactDate:"",followupCount:0,achievedDate:"",achievements:[],activityLog:[]},
+  {brand:"Converse",company:"EnergyTumar",category:"Footwear",sheet:"Energy/Tumar",status:"Sin contacto",notes:"",priority:"",requestedBy:"",requestedDate:"",assignedTo:"",contactName:"",contactEmail:"",nextAction:"",nextActionDate:"",markets:"",lastContactDate:"",followupCount:0,achievedDate:"",achievements:[],activityLog:[]},
+  {brand:"Gravity",company:"EnergyTumar",category:"Sports & Outdoors",sheet:"Energy/Tumar",status:"Sin contacto",notes:"",priority:"",requestedBy:"",requestedDate:"",assignedTo:"",contactName:"",contactEmail:"",nextAction:"",nextActionDate:"",markets:"",lastContactDate:"",followupCount:0,achievedDate:"",achievements:[],activityLog:[]},
+  {brand:"FEATURES",company:"EnergyTumar",category:"Apparel",sheet:"Energy/Tumar",status:"Sin contacto",notes:"",priority:"",requestedBy:"",requestedDate:"",assignedTo:"",contactName:"",contactEmail:"",nextAction:"",nextActionDate:"",markets:"",lastContactDate:"",followupCount:0,achievedDate:"",achievements:[],activityLog:[]},
+  {brand:"MCM",company:"EnergyTumar",category:"Bags & Luggage",sheet:"Energy/Tumar",status:"Sin contacto",notes:"",priority:"",requestedBy:"",requestedDate:"",assignedTo:"",contactName:"",contactEmail:"",nextAction:"",nextActionDate:"",markets:"",lastContactDate:"",followupCount:0,achievedDate:"",achievements:[],activityLog:[]},
+  {brand:"LATTAFA",company:"EnergyTumar",category:"Beauty & Fragrance",sheet:"Energy/Tumar",status:"Sin contacto",notes:"",priority:"",requestedBy:"",requestedDate:"",assignedTo:"",contactName:"",contactEmail:"",nextAction:"",nextActionDate:"",markets:"",lastContactDate:"",followupCount:0,achievedDate:"",achievements:[],activityLog:[]},
+  {brand:"BAGALLINI",company:"EnergyTumar",category:"Bags & Luggage",sheet:"Energy/Tumar",status:"Sin contacto",notes:"",priority:"",requestedBy:"",requestedDate:"",assignedTo:"",contactName:"",contactEmail:"",nextAction:"",nextActionDate:"",markets:"",lastContactDate:"",followupCount:0,achievedDate:"",achievements:[],activityLog:[]},
+  {brand:"ANKER",company:"EnergyTumar",category:"Electronics",sheet:"Energy/Tumar",status:"Sin contacto",notes:"",priority:"",requestedBy:"",requestedDate:"",assignedTo:"",contactName:"",contactEmail:"",nextAction:"",nextActionDate:"",markets:"",lastContactDate:"",followupCount:0,achievedDate:"",achievements:[],activityLog:[]},
+  {brand:"Cherokee",company:"EnergyTumar",category:"Apparel",sheet:"Energy/Tumar",status:"Sin contacto",notes:"",priority:"",requestedBy:"",requestedDate:"",assignedTo:"",contactName:"",contactEmail:"",nextAction:"",nextActionDate:"",markets:"",lastContactDate:"",followupCount:0,achievedDate:"",achievements:[],activityLog:[]},
+  {brand:"Ben Davis",company:"EnergyTumar",category:"Apparel",sheet:"Energy/Tumar",status:"Sin contacto",notes:"",priority:"",requestedBy:"",requestedDate:"",assignedTo:"",contactName:"",contactEmail:"",nextAction:"",nextActionDate:"",markets:"",lastContactDate:"",followupCount:0,achievedDate:"",achievements:[],activityLog:[]},
+  {brand:"Benchmade",company:"Joacan",category:"Other",sheet:"Joacan",status:"Sin contacto",notes:"",priority:"",requestedBy:"",requestedDate:"",assignedTo:"",contactName:"",contactEmail:"",nextAction:"",nextActionDate:"",markets:"",lastContactDate:"",followupCount:0,achievedDate:"",achievements:[],activityLog:[]},
+  {brand:"Pyrex",company:"Joacan",category:"Home",sheet:"Joacan",status:"Sin contacto",notes:"",priority:"",requestedBy:"",requestedDate:"",assignedTo:"",contactName:"",contactEmail:"",nextAction:"",nextActionDate:"",markets:"",lastContactDate:"",followupCount:0,achievedDate:"",achievements:[],activityLog:[]},
+  {brand:"Ninja",company:"Joacan",category:"Home",sheet:"Joacan",status:"Sin contacto",notes:"",priority:"",requestedBy:"",requestedDate:"",assignedTo:"",contactName:"",contactEmail:"",nextAction:"",nextActionDate:"",markets:"",lastContactDate:"",followupCount:0,achievedDate:"",achievements:[],activityLog:[]},
+  {brand:"All-clad",company:"Joacan",category:"Home",sheet:"Joacan",status:"Sin contacto",notes:"",priority:"",requestedBy:"",requestedDate:"",assignedTo:"",contactName:"",contactEmail:"",nextAction:"",nextActionDate:"",markets:"",lastContactDate:"",followupCount:0,achievedDate:"",achievements:[],activityLog:[]},
+  {brand:"Hex-clad",company:"Joacan",category:"Home",sheet:"Joacan",status:"Sin contacto",notes:"",priority:"",requestedBy:"",requestedDate:"",assignedTo:"",contactName:"",contactEmail:"",nextAction:"",nextActionDate:"",markets:"",lastContactDate:"",followupCount:0,achievedDate:"",achievements:[],activityLog:[]},
+  {brand:"Breville",company:"Joacan",category:"Home",sheet:"Joacan",status:"Sin contacto",notes:"",priority:"",requestedBy:"",requestedDate:"",assignedTo:"",contactName:"",contactEmail:"",nextAction:"",nextActionDate:"",markets:"",lastContactDate:"",followupCount:0,achievedDate:"",achievements:[],activityLog:[]},
+  {brand:"Keurig",company:"Joacan",category:"Home",sheet:"Joacan",status:"Sin contacto",notes:"",priority:"",requestedBy:"",requestedDate:"",assignedTo:"",contactName:"",contactEmail:"",nextAction:"",nextActionDate:"",markets:"",lastContactDate:"",followupCount:0,achievedDate:"",achievements:[],activityLog:[]},
+  {brand:"Neaterize",company:"Joacan",category:"Home",sheet:"Joacan",status:"Sin contacto",notes:"",priority:"",requestedBy:"",requestedDate:"",assignedTo:"",contactName:"",contactEmail:"",nextAction:"",nextActionDate:"",markets:"",lastContactDate:"",followupCount:0,achievedDate:"",achievements:[],activityLog:[]},
+  {brand:"Nutrichef",company:"Joacan",category:"Home",sheet:"Joacan",status:"Sin contacto",notes:"",priority:"",requestedBy:"",requestedDate:"",assignedTo:"",contactName:"",contactEmail:"",nextAction:"",nextActionDate:"",markets:"",lastContactDate:"",followupCount:0,achievedDate:"",achievements:[],activityLog:[]},
+  {brand:"Vewior",company:"Joacan",category:"Home",sheet:"Joacan",status:"Sin contacto",notes:"",priority:"",requestedBy:"",requestedDate:"",assignedTo:"",contactName:"",contactEmail:"",nextAction:"",nextActionDate:"",markets:"",lastContactDate:"",followupCount:0,achievedDate:"",achievements:[],activityLog:[]},
+  {brand:"Shun",company:"Joacan",category:"Other",sheet:"Joacan",status:"Sin contacto",notes:"",priority:"",requestedBy:"",requestedDate:"",assignedTo:"",contactName:"",contactEmail:"",nextAction:"",nextActionDate:"",markets:"",lastContactDate:"",followupCount:0,achievedDate:"",achievements:[],activityLog:[]},
+  {brand:"Lenox",company:"Joacan",category:"Home",sheet:"Joacan",status:"Sin contacto",notes:"",priority:"",requestedBy:"",requestedDate:"",assignedTo:"",contactName:"",contactEmail:"",nextAction:"",nextActionDate:"",markets:"",lastContactDate:"",followupCount:0,achievedDate:"",achievements:[],activityLog:[]},
+  {brand:"Poler",company:"EnergyTumar",category:"Sports & Outdoors",sheet:"Energy/Tumar",status:"Sin contacto",notes:"",priority:"",requestedBy:"",requestedDate:"",assignedTo:"",contactName:"",contactEmail:"",nextAction:"",nextActionDate:"",markets:"",lastContactDate:"",followupCount:0,achievedDate:"",achievements:[],activityLog:[]},
+  {brand:"Nalgene",company:"EnergyTumar",category:"Home",sheet:"Energy/Tumar",status:"Sin contacto",notes:"",priority:"",requestedBy:"",requestedDate:"",assignedTo:"",contactName:"",contactEmail:"",nextAction:"",nextActionDate:"",markets:"",lastContactDate:"",followupCount:0,achievedDate:"",achievements:[],activityLog:[]},
+  {brand:"Iron Flask",company:"EnergyTumar",category:"Home",sheet:"Energy/Tumar",status:"Sin contacto",notes:"",priority:"",requestedBy:"",requestedDate:"",assignedTo:"",contactName:"",contactEmail:"",nextAction:"",nextActionDate:"",markets:"",lastContactDate:"",followupCount:0,achievedDate:"",achievements:[],activityLog:[]},
+  {brand:"Zulu",company:"EnergyTumar",category:"Home",sheet:"Energy/Tumar",status:"Sin contacto",notes:"",priority:"",requestedBy:"",requestedDate:"",assignedTo:"",contactName:"",contactEmail:"",nextAction:"",nextActionDate:"",markets:"",lastContactDate:"",followupCount:0,achievedDate:"",achievements:[],activityLog:[]},
+  {brand:"Vilocy",company:"EnergyTumar",category:"Footwear",sheet:"Energy/Tumar",status:"Sin contacto",notes:"",priority:"",requestedBy:"",requestedDate:"",assignedTo:"",contactName:"",contactEmail:"",nextAction:"",nextActionDate:"",markets:"",lastContactDate:"",followupCount:0,achievedDate:"",achievements:[],activityLog:[]},
+  {brand:"Kizik",company:"Tumar",category:"Footwear",sheet:"Tumar",status:"Sin contacto",notes:"",priority:"",requestedBy:"",requestedDate:"",assignedTo:"",contactName:"",contactEmail:"",nextAction:"",nextActionDate:"",markets:"",lastContactDate:"",followupCount:0,achievedDate:"",achievements:[],activityLog:[]},
+  {brand:"Cushionaire",company:"Tumar",category:"Footwear",sheet:"Tumar",status:"Sin contacto",notes:"",priority:"",requestedBy:"",requestedDate:"",assignedTo:"",contactName:"",contactEmail:"",nextAction:"",nextActionDate:"",markets:"",lastContactDate:"",followupCount:0,achievedDate:"",achievements:[],activityLog:[]},
+  {brand:"Kailas",company:"Tumar",category:"Footwear",sheet:"Tumar",status:"Sin contacto",notes:"",priority:"",requestedBy:"",requestedDate:"",assignedTo:"",contactName:"",contactEmail:"",nextAction:"",nextActionDate:"",markets:"",lastContactDate:"",followupCount:0,achievedDate:"",achievements:[],activityLog:[]},
+  {brand:"Pandora",company:"EnergyTumar",category:"Jewelry & Accessories",sheet:"Energy/Tumar",status:"Sin contacto",notes:"",priority:"",requestedBy:"",requestedDate:"",assignedTo:"",contactName:"",contactEmail:"",nextAction:"",nextActionDate:"",markets:"",lastContactDate:"",followupCount:0,achievedDate:"",achievements:[],activityLog:[]},
+  {brand:"Hey Dude Py",company:"EnergyTumar",category:"Footwear",sheet:"Sin asignar",status:"Sin contacto",notes:"",priority:"",requestedBy:"",requestedDate:"",assignedTo:"",contactName:"",contactEmail:"",nextAction:"",nextActionDate:"",markets:"",lastContactDate:"",followupCount:0,achievedDate:"",achievements:[],activityLog:[]},
+  {brand:"Vionic",company:"Tumar",category:"Footwear",sheet:"Tumar",status:"Sin contacto",notes:"",priority:"",requestedBy:"",requestedDate:"",assignedTo:"",contactName:"",contactEmail:"",nextAction:"",nextActionDate:"",markets:"",lastContactDate:"",followupCount:0,achievedDate:"",achievements:[],activityLog:[]},
+  {brand:"Irish setters",company:"EnergyTumar",category:"Footwear",sheet:"Energy/Tumar",status:"Sin contacto",notes:"",priority:"",requestedBy:"",requestedDate:"",assignedTo:"",contactName:"",contactEmail:"",nextAction:"",nextActionDate:"",markets:"",lastContactDate:"",followupCount:0,achievedDate:"",achievements:[],activityLog:[]},
+  {brand:"Vessi",company:"Energy",category:"Footwear",sheet:"Energy",status:"Sin contacto",notes:"",priority:"",requestedBy:"",requestedDate:"",assignedTo:"",contactName:"",contactEmail:"",nextAction:"",nextActionDate:"",markets:"",lastContactDate:"",followupCount:0,achievedDate:"",achievements:[],activityLog:[]},
+  {brand:"Dansko",company:"EnergyTumar",category:"Footwear",sheet:"Energy/Tumar",status:"Sin contacto",notes:"",priority:"",requestedBy:"",requestedDate:"",assignedTo:"",contactName:"",contactEmail:"",nextAction:"",nextActionDate:"",markets:"",lastContactDate:"",followupCount:0,achievedDate:"",achievements:[],activityLog:[]},
+  {brand:"Kuhl",company:"Milho",category:"Apparel",sheet:"Milho Brands",status:"Sin contacto",notes:"",priority:"",requestedBy:"",requestedDate:"",assignedTo:"",contactName:"",contactEmail:"",nextAction:"",nextActionDate:"",markets:"",lastContactDate:"",followupCount:0,achievedDate:"",achievements:[],activityLog:[]},
+  {brand:"Minnetonka",company:"Energy",category:"Footwear",sheet:"Energy",status:"Sin contacto",notes:"",priority:"",requestedBy:"",requestedDate:"",assignedTo:"",contactName:"",contactEmail:"",nextAction:"",nextActionDate:"",markets:"",lastContactDate:"",followupCount:0,achievedDate:"",achievements:[],activityLog:[]},
+  {brand:"Yogibo",company:"EnergyTumar",category:"Home",sheet:"Energy/Tumar",status:"Sin contacto",notes:"",priority:"",requestedBy:"",requestedDate:"",assignedTo:"",contactName:"",contactEmail:"",nextAction:"",nextActionDate:"",markets:"",lastContactDate:"",followupCount:0,achievedDate:"",achievements:[],activityLog:[]},
+  {brand:"Slip",company:"Milho",category:"Beauty & Fragrance",sheet:"Milho Brands",status:"Sin contacto",notes:"",priority:"",requestedBy:"",requestedDate:"",assignedTo:"",contactName:"",contactEmail:"",nextAction:"",nextActionDate:"",markets:"",lastContactDate:"",followupCount:0,achievedDate:"",achievements:[],activityLog:[]},
+  {brand:"Schott NYC",company:"Tumar",category:"Apparel",sheet:"Tumar",status:"Sin contacto",notes:"",priority:"",requestedBy:"",requestedDate:"",assignedTo:"",contactName:"",contactEmail:"",nextAction:"",nextActionDate:"",markets:"",lastContactDate:"",followupCount:0,achievedDate:"",achievements:[],activityLog:[]},
+  {brand:"Wrangler & Lee",company:"EnergyTumar",category:"Apparel",sheet:"Energy/Tumar",status:"Sin contacto",notes:"",priority:"",requestedBy:"",requestedDate:"",assignedTo:"",contactName:"",contactEmail:"",nextAction:"",nextActionDate:"",markets:"",lastContactDate:"",followupCount:0,achievedDate:"",achievements:[],activityLog:[]},
+  {brand:"Alden",company:"EnergyTumar",category:"Footwear",sheet:"Energy/Tumar",status:"Sin contacto",notes:"",priority:"",requestedBy:"",requestedDate:"",assignedTo:"",contactName:"",contactEmail:"",nextAction:"",nextActionDate:"",markets:"",lastContactDate:"",followupCount:0,achievedDate:"",achievements:[],activityLog:[]},
+  {brand:"Church's Shoes",company:"EnergyTumar",category:"Footwear",sheet:"Energy/Tumar",status:"Sin contacto",notes:"",priority:"",requestedBy:"",requestedDate:"",assignedTo:"",contactName:"",contactEmail:"",nextAction:"",nextActionDate:"",markets:"",lastContactDate:"",followupCount:0,achievedDate:"",achievements:[],activityLog:[]},
+  {brand:"John Lobb",company:"EnergyTumar",category:"Footwear",sheet:"Energy/Tumar",status:"Sin contacto",notes:"",priority:"",requestedBy:"",requestedDate:"",assignedTo:"",contactName:"",contactEmail:"",nextAction:"",nextActionDate:"",markets:"",lastContactDate:"",followupCount:0,achievedDate:"",achievements:[],activityLog:[]},
+  {brand:"Fanatics",company:"EnergyTumar",category:"Apparel",sheet:"Energy/Tumar",status:"Sin contacto",notes:"",priority:"",requestedBy:"",requestedDate:"",assignedTo:"",contactName:"",contactEmail:"",nextAction:"",nextActionDate:"",markets:"",lastContactDate:"",followupCount:0,achievedDate:"",achievements:[],activityLog:[]},
+  {brand:"Red Wing",company:"EnergyTumar",category:"Footwear",sheet:"Energy/Tumar",status:"Sin contacto",notes:"",priority:"",requestedBy:"",requestedDate:"",assignedTo:"",contactName:"",contactEmail:"",nextAction:"",nextActionDate:"",markets:"",lastContactDate:"",followupCount:0,achievedDate:"",achievements:[],activityLog:[]},
+  {brand:"Tatras",company:"EnergyTumar",category:"Apparel",sheet:"Sin asignar",status:"Sin contacto",notes:"",priority:"",requestedBy:"",requestedDate:"",assignedTo:"",contactName:"",contactEmail:"",nextAction:"",nextActionDate:"",markets:"",lastContactDate:"",followupCount:0,achievedDate:"",achievements:[],activityLog:[]},
+  {brand:"Moorer",company:"EnergyTumar",category:"Apparel",sheet:"Sin asignar",status:"Sin contacto",notes:"",priority:"",requestedBy:"",requestedDate:"",assignedTo:"",contactName:"",contactEmail:"",nextAction:"",nextActionDate:"",markets:"",lastContactDate:"",followupCount:0,achievedDate:"",achievements:[],activityLog:[]},
+  {brand:"Stussy",company:"Tumar",category:"Apparel",sheet:"Tumar",status:"Sin contacto",notes:"",priority:"",requestedBy:"",requestedDate:"",assignedTo:"",contactName:"",contactEmail:"",nextAction:"",nextActionDate:"",markets:"",lastContactDate:"",followupCount:0,achievedDate:"",achievements:[],activityLog:[]},
+  {brand:"Descente",company:"EnergyTumar",category:"Apparel",sheet:"Energy/Tumar",status:"Sin contacto",notes:"",priority:"",requestedBy:"",requestedDate:"",assignedTo:"",contactName:"",contactEmail:"",nextAction:"",nextActionDate:"",markets:"",lastContactDate:"",followupCount:0,achievedDate:"",achievements:[],activityLog:[]},
+  {brand:"Marmot",company:"Energy",category:"Apparel",sheet:"Energy",status:"Sin contacto",notes:"",priority:"",requestedBy:"",requestedDate:"",assignedTo:"",contactName:"",contactEmail:"",nextAction:"",nextActionDate:"",markets:"",lastContactDate:"",followupCount:0,achievedDate:"",achievements:[],activityLog:[]},
+  {brand:"Bogg bag",company:"Energy",category:"Bags & Luggage",sheet:"Energy",status:"Sin contacto",notes:"",priority:"",requestedBy:"",requestedDate:"",assignedTo:"",contactName:"",contactEmail:"",nextAction:"",nextActionDate:"",markets:"",lastContactDate:"",followupCount:0,achievedDate:"",achievements:[],activityLog:[]},
+  {brand:"Bagsmart",company:"Energy",category:"Bags & Luggage",sheet:"Energy",status:"Sin contacto",notes:"",priority:"",requestedBy:"",requestedDate:"",assignedTo:"",contactName:"",contactEmail:"",nextAction:"",nextActionDate:"",markets:"",lastContactDate:"",followupCount:0,achievedDate:"",achievements:[],activityLog:[]},
+  {brand:"Chaco",company:"EnergyTumar",category:"Footwear",sheet:"Sin asignar",status:"Sin contacto",notes:"",priority:"",requestedBy:"",requestedDate:"",assignedTo:"",contactName:"",contactEmail:"",nextAction:"",nextActionDate:"",markets:"",lastContactDate:"",followupCount:0,achievedDate:"",achievements:[],activityLog:[]},
+  {brand:"Injinji Socks",company:"Energy",category:"Apparel",sheet:"Energy",status:"Sin contacto",notes:"",priority:"",requestedBy:"",requestedDate:"",assignedTo:"",contactName:"",contactEmail:"",nextAction:"",nextActionDate:"",markets:"",lastContactDate:"",followupCount:0,achievedDate:"",achievements:[],activityLog:[]},
+  {brand:"Med Cortoure",company:"Energy",category:"Apparel",sheet:"Energy",status:"Sin contacto",notes:"",priority:"",requestedBy:"",requestedDate:"",assignedTo:"",contactName:"",contactEmail:"",nextAction:"",nextActionDate:"",markets:"",lastContactDate:"",followupCount:0,achievedDate:"",achievements:[],activityLog:[]},
+  {brand:"Oboz",company:"Energy",category:"Footwear",sheet:"Energy",status:"Sin contacto",notes:"",priority:"",requestedBy:"",requestedDate:"",assignedTo:"",contactName:"",contactEmail:"",nextAction:"",nextActionDate:"",markets:"",lastContactDate:"",followupCount:0,achievedDate:"",achievements:[],activityLog:[]},
+  {brand:"Psd Underwear",company:"EnergyTumar",category:"Apparel",sheet:"Energy/Tumar",status:"Sin contacto",notes:"",priority:"",requestedBy:"",requestedDate:"",assignedTo:"",contactName:"",contactEmail:"",nextAction:"",nextActionDate:"",markets:"",lastContactDate:"",followupCount:0,achievedDate:"",achievements:[],activityLog:[]},
+  {brand:"Nitro",company:"Tumar",category:"Sports & Outdoors",sheet:"Tumar",status:"Sin contacto",notes:"",priority:"",requestedBy:"",requestedDate:"",assignedTo:"",contactName:"",contactEmail:"",nextAction:"",nextActionDate:"",markets:"",lastContactDate:"",followupCount:0,achievedDate:"",achievements:[],activityLog:[]},
+  {brand:"Burton",company:"Tumar",category:"Sports & Outdoors",sheet:"Tumar",status:"Sin contacto",notes:"",priority:"",requestedBy:"",requestedDate:"",assignedTo:"",contactName:"",contactEmail:"",nextAction:"",nextActionDate:"",markets:"",lastContactDate:"",followupCount:0,achievedDate:"",achievements:[],activityLog:[]},
+  {brand:"Ciele",company:"Energy",category:"Apparel",sheet:"Energy",status:"Sin contacto",notes:"",priority:"",requestedBy:"",requestedDate:"",assignedTo:"",contactName:"",contactEmail:"",nextAction:"",nextActionDate:"",markets:"",lastContactDate:"",followupCount:0,achievedDate:"",achievements:[],activityLog:[]},
+  {brand:"Rails",company:"Milho",category:"Apparel",sheet:"Milho Brands",status:"Sin contacto",notes:"",priority:"",requestedBy:"",requestedDate:"",assignedTo:"",contactName:"",contactEmail:"",nextAction:"",nextActionDate:"",markets:"",lastContactDate:"",followupCount:0,achievedDate:"",achievements:[],activityLog:[]},
+  {brand:"NN07",company:"Milho",category:"Apparel",sheet:"Milho Brands",status:"Sin contacto",notes:"",priority:"",requestedBy:"",requestedDate:"",assignedTo:"",contactName:"",contactEmail:"",nextAction:"",nextActionDate:"",markets:"",lastContactDate:"",followupCount:0,achievedDate:"",achievements:[],activityLog:[]},
+  {brand:"Anta",company:"Energy",category:"Footwear",sheet:"Energy",status:"Sin contacto",notes:"",priority:"",requestedBy:"",requestedDate:"",assignedTo:"",contactName:"",contactEmail:"",nextAction:"",nextActionDate:"",markets:"",lastContactDate:"",followupCount:0,achievedDate:"",achievements:[],activityLog:[]},
+  {brand:"Arigato",company:"Energy",category:"Footwear",sheet:"Energy",status:"Sin contacto",notes:"",priority:"",requestedBy:"",requestedDate:"",assignedTo:"",contactName:"",contactEmail:"",nextAction:"",nextActionDate:"",markets:"",lastContactDate:"",followupCount:0,achievedDate:"",achievements:[],activityLog:[]},
+  {brand:"District Vision",company:"Energy",category:"Apparel",sheet:"Energy",status:"Sin contacto",notes:"",priority:"",requestedBy:"",requestedDate:"",assignedTo:"",contactName:"",contactEmail:"",nextAction:"",nextActionDate:"",markets:"",lastContactDate:"",followupCount:0,achievedDate:"",achievements:[],activityLog:[]},
+  {brand:"Soar Running",company:"Energy",category:"Apparel",sheet:"Energy",status:"Sin contacto",notes:"",priority:"",requestedBy:"",requestedDate:"",assignedTo:"",contactName:"",contactEmail:"",nextAction:"",nextActionDate:"",markets:"",lastContactDate:"",followupCount:0,achievedDate:"",achievements:[],activityLog:[]},
+  {brand:"Sayski",company:"Energy",category:"Apparel",sheet:"Energy",status:"Sin contacto",notes:"",priority:"",requestedBy:"",requestedDate:"",assignedTo:"",contactName:"",contactEmail:"",nextAction:"",nextActionDate:"",markets:"",lastContactDate:"",followupCount:0,achievedDate:"",achievements:[],activityLog:[]},
+  {brand:"Axel Arigato",company:"Energy",category:"Footwear",sheet:"Energy",status:"Sin contacto",notes:"",priority:"",requestedBy:"",requestedDate:"",assignedTo:"",contactName:"",contactEmail:"",nextAction:"",nextActionDate:"",markets:"",lastContactDate:"",followupCount:0,achievedDate:"",achievements:[],activityLog:[]},
+  {brand:"Puraai",company:"Energy",category:"Apparel",sheet:"Energy",status:"Sin contacto",notes:"",priority:"",requestedBy:"",requestedDate:"",assignedTo:"",contactName:"",contactEmail:"",nextAction:"",nextActionDate:"",markets:"",lastContactDate:"",followupCount:0,achievedDate:"",achievements:[],activityLog:[]},
+  {brand:"4B12",company:"Energy",category:"Footwear",sheet:"Energy",status:"Sin contacto",notes:"",priority:"",requestedBy:"",requestedDate:"",assignedTo:"",contactName:"",contactEmail:"",nextAction:"",nextActionDate:"",markets:"",lastContactDate:"",followupCount:0,achievedDate:"",achievements:[],activityLog:[]},
+  {brand:"Foamers",company:"Energy",category:"Apparel",sheet:"Energy",status:"Sin contacto",notes:"",priority:"",requestedBy:"",requestedDate:"",assignedTo:"",contactName:"",contactEmail:"",nextAction:"",nextActionDate:"",markets:"",lastContactDate:"",followupCount:0,achievedDate:"",achievements:[],activityLog:[]},
+  {brand:"Shoto",company:"Energy",category:"Footwear",sheet:"Energy",status:"Sin contacto",notes:"",priority:"",requestedBy:"",requestedDate:"",assignedTo:"",contactName:"",contactEmail:"",nextAction:"",nextActionDate:"",markets:"",lastContactDate:"",followupCount:0,achievedDate:"",achievements:[],activityLog:[]},
+  {brand:"Premiata",company:"Tumar",category:"Footwear",sheet:"Tumar",status:"Sin contacto",notes:"",priority:"",requestedBy:"",requestedDate:"",assignedTo:"",contactName:"",contactEmail:"",nextAction:"",nextActionDate:"",markets:"",lastContactDate:"",followupCount:0,achievedDate:"",achievements:[],activityLog:[]},
+  {brand:"Vivienne Westwood",company:"Tumar",category:"Apparel",sheet:"Tumar",status:"Sin contacto",notes:"",priority:"",requestedBy:"",requestedDate:"",assignedTo:"",contactName:"",contactEmail:"",nextAction:"",nextActionDate:"",markets:"",lastContactDate:"",followupCount:0,achievedDate:"",achievements:[],activityLog:[]},
+  {brand:"Coperni",company:"Tumar",category:"Apparel",sheet:"Tumar",status:"Sin contacto",notes:"",priority:"",requestedBy:"",requestedDate:"",assignedTo:"",contactName:"",contactEmail:"",nextAction:"",nextActionDate:"",markets:"",lastContactDate:"",followupCount:0,achievedDate:"",achievements:[],activityLog:[]},
+  {brand:"Polene",company:"Tumar",category:"Bags & Luggage",sheet:"Tumar",status:"Sin contacto",notes:"",priority:"",requestedBy:"",requestedDate:"",assignedTo:"",contactName:"",contactEmail:"",nextAction:"",nextActionDate:"",markets:"",lastContactDate:"",followupCount:0,achievedDate:"",achievements:[],activityLog:[]},
+  {brand:"Stone Island",company:"EnergyTumar",category:"Apparel",sheet:"Energy/Tumar",status:"Sin contacto",notes:"",priority:"",requestedBy:"",requestedDate:"",assignedTo:"",contactName:"",contactEmail:"",nextAction:"",nextActionDate:"",markets:"",lastContactDate:"",followupCount:0,achievedDate:"",achievements:[],activityLog:[]},
+  {brand:"TIMBERLAND",company:"EnergyTumar",category:"Footwear",sheet:"Energy/Tumar",status:"Sin contacto",notes:"",priority:"",requestedBy:"",requestedDate:"",assignedTo:"",contactName:"",contactEmail:"",nextAction:"",nextActionDate:"",markets:"",lastContactDate:"",followupCount:0,achievedDate:"",achievements:[],activityLog:[]},
+  {brand:"Mountain Hardwear",company:"Milho",category:"Apparel",sheet:"Milho Brands",status:"Sin contacto",notes:"",priority:"",requestedBy:"",requestedDate:"",assignedTo:"",contactName:"",contactEmail:"",nextAction:"",nextActionDate:"",markets:"",lastContactDate:"",followupCount:0,achievedDate:"",achievements:[],activityLog:[]},
+  {brand:"Baracuta",company:"Tumar",category:"Apparel",sheet:"Tumar",status:"Sin contacto",notes:"",priority:"",requestedBy:"",requestedDate:"",assignedTo:"",contactName:"",contactEmail:"",nextAction:"",nextActionDate:"",markets:"",lastContactDate:"",followupCount:0,achievedDate:"",achievements:[],activityLog:[]},
+  {brand:"Kolon Sport",company:"EnergyTumar",category:"Apparel",sheet:"Energy/Tumar",status:"Sin contacto",notes:"",priority:"",requestedBy:"",requestedDate:"",assignedTo:"",contactName:"",contactEmail:"",nextAction:"",nextActionDate:"",markets:"",lastContactDate:"",followupCount:0,achievedDate:"",achievements:[],activityLog:[]},
+  {brand:"Montbell",company:"EnergyTumar",category:"Sports & Outdoors",sheet:"Energy/Tumar",status:"Sin contacto",notes:"",priority:"",requestedBy:"",requestedDate:"",assignedTo:"",contactName:"",contactEmail:"",nextAction:"",nextActionDate:"",markets:"",lastContactDate:"",followupCount:0,achievedDate:"",achievements:[],activityLog:[]},
+  {brand:"Lemaire",company:"EnergyTumar",category:"Apparel",sheet:"Energy/Tumar",status:"Sin contacto",notes:"",priority:"",requestedBy:"",requestedDate:"",assignedTo:"",contactName:"",contactEmail:"",nextAction:"",nextActionDate:"",markets:"",lastContactDate:"",followupCount:0,achievedDate:"",achievements:[],activityLog:[]},
+  {brand:"Flylow",company:"Milho",category:"Apparel",sheet:"Milho Brands",status:"Sin contacto",notes:"",priority:"",requestedBy:"",requestedDate:"",assignedTo:"",contactName:"",contactEmail:"",nextAction:"",nextActionDate:"",markets:"",lastContactDate:"",followupCount:0,achievedDate:"",achievements:[],activityLog:[]},
+  {brand:"ADER ERROR",company:"EnergyTumar",category:"Apparel",sheet:"Energy/Tumar",status:"Sin contacto",notes:"",priority:"",requestedBy:"",requestedDate:"",assignedTo:"",contactName:"",contactEmail:"",nextAction:"",nextActionDate:"",markets:"",lastContactDate:"",followupCount:0,achievedDate:"",achievements:[],activityLog:[]},
+  {brand:"Matin Kim",company:"EnergyTumar",category:"Apparel",sheet:"Energy/Tumar",status:"Sin contacto",notes:"",priority:"",requestedBy:"",requestedDate:"",assignedTo:"",contactName:"",contactEmail:"",nextAction:"",nextActionDate:"",markets:"",lastContactDate:"",followupCount:0,achievedDate:"",achievements:[],activityLog:[]},
+  {brand:"Mardi Mercredi",company:"EnergyTumar",category:"Apparel",sheet:"Energy/Tumar",status:"Sin contacto",notes:"",priority:"",requestedBy:"",requestedDate:"",assignedTo:"",contactName:"",contactEmail:"",nextAction:"",nextActionDate:"",markets:"",lastContactDate:"",followupCount:0,achievedDate:"",achievements:[],activityLog:[]},
+  {brand:"Stand Oil",company:"EnergyTumar",category:"Apparel",sheet:"Energy/Tumar",status:"Sin contacto",notes:"",priority:"",requestedBy:"",requestedDate:"",assignedTo:"",contactName:"",contactEmail:"",nextAction:"",nextActionDate:"",markets:"",lastContactDate:"",followupCount:0,achievedDate:"",achievements:[],activityLog:[]},
+  {brand:"Emis",company:"EnergyTumar",category:"Apparel",sheet:"Energy/Tumar",status:"Sin contacto",notes:"",priority:"",requestedBy:"",requestedDate:"",assignedTo:"",contactName:"",contactEmail:"",nextAction:"",nextActionDate:"",markets:"",lastContactDate:"",followupCount:0,achievedDate:"",achievements:[],activityLog:[]},
+  {brand:"This is never that",company:"EnergyTumar",category:"Apparel",sheet:"Energy/Tumar",status:"Sin contacto",notes:"",priority:"",requestedBy:"",requestedDate:"",assignedTo:"",contactName:"",contactEmail:"",nextAction:"",nextActionDate:"",markets:"",lastContactDate:"",followupCount:0,achievedDate:"",achievements:[],activityLog:[]},
+  {brand:"Arket",company:"EnergyTumar",category:"Apparel",sheet:"Energy/Tumar",status:"Sin contacto",notes:"",priority:"",requestedBy:"",requestedDate:"",assignedTo:"",contactName:"",contactEmail:"",nextAction:"",nextActionDate:"",markets:"",lastContactDate:"",followupCount:0,achievedDate:"",achievements:[],activityLog:[]},
+  {brand:"Entrance",company:"EnergyTumar",category:"Apparel",sheet:"Energy/Tumar",status:"Sin contacto",notes:"",priority:"",requestedBy:"",requestedDate:"",assignedTo:"",contactName:"",contactEmail:"",nextAction:"",nextActionDate:"",markets:"",lastContactDate:"",followupCount:0,achievedDate:"",achievements:[],activityLog:[]},
+  {brand:"depound",company:"EnergyTumar",category:"Apparel",sheet:"Energy/Tumar",status:"Sin contacto",notes:"",priority:"",requestedBy:"",requestedDate:"",assignedTo:"",contactName:"",contactEmail:"",nextAction:"",nextActionDate:"",markets:"",lastContactDate:"",followupCount:0,achievedDate:"",achievements:[],activityLog:[]},
+  {brand:"MARITH\u00c9 FRAN\u00c7OIS GIRBAUD",company:"EnergyTumar",category:"Apparel",sheet:"Energy/Tumar",status:"Sin contacto",notes:"",priority:"",requestedBy:"",requestedDate:"",assignedTo:"",contactName:"",contactEmail:"",nextAction:"",nextActionDate:"",markets:"",lastContactDate:"",followupCount:0,achievedDate:"",achievements:[],activityLog:[]},
+  {brand:"MLB",company:"EnergyTumar",category:"Apparel",sheet:"Energy/Tumar",status:"Sin contacto",notes:"",priority:"",requestedBy:"",requestedDate:"",assignedTo:"",contactName:"",contactEmail:"",nextAction:"",nextActionDate:"",markets:"",lastContactDate:"",followupCount:0,achievedDate:"",achievements:[],activityLog:[]}
+];
+
+// ── STATE ──
+let cu=null,brands=[],cT={},page='home',unsub=null,ci={},homeView='select',homeGroup='category',crmType='email',homeSearch='';
+let eId=null,eTab='info';
+let gType='initial',gChan='email',gLang='en',gCo='Energy';
+let gRes='',gSubj='',gLoad=false,gCopied=false,translating=false;
+let tKey='initial_email',tSubj='',tBody='',tSaved=false;
+let fS='',fCos=new Set(['Milho','Energy','Tumar']),fSt='',fCat='',fPr='';
+let sortBy='brand',sortDir='asc',dragId=null;
+
+// ── AUTH ──
+function showScreen(n){
+  document.getElementById('loading').style.display=n==='loading'?'flex':'none';
+  document.getElementById('login-screen').style.display=n==='login'?'block':'none';
+  document.getElementById('app').style.display=n==='app'?'flex':'none';
+}
+function toggleReg(){const l=document.getElementById('lf'),r=document.getElementById('rf');if(l.style.display==='none'){l.style.display='';r.style.display='none'}else{l.style.display='none';r.style.display=''}}
+async function doLogin(){const e=document.getElementById('le').value.trim(),p=document.getElementById('lp').value,err=document.getElementById('lerr');err.style.display='none';try{await auth.signInWithEmailAndPassword(e,p)}catch(ex){err.textContent=aErr(ex.code);err.style.display='block'}}
+async function doRegister(){const e=document.getElementById('re').value.trim(),p=document.getElementById('rp').value,err=document.getElementById('rerr');err.style.display='none';try{await auth.createUserWithEmailAndPassword(e,p)}catch(ex){err.textContent=aErr(ex.code);err.style.display='block'}}
+function doLogout(){auth.signOut()}
+function aErr(c){const m={'auth/wrong-password':'Contraseña incorrecta','auth/user-not-found':'No existe esa cuenta','auth/invalid-email':'Email inválido','auth/email-already-in-use':'Ya existe esa cuenta','auth/weak-password':'Mínimo 6 caracteres','auth/too-many-requests':'Demasiados intentos. Esperá un momento','auth/invalid-credential':'Email o contraseña incorrectos'};return m[c]||'Error: '+c}
+
+auth.onAuthStateChanged(async u=>{
+  if(u){cu=u;document.getElementById('udisp').textContent=u.email;await loadSettings();subscribe();showScreen('app')}
+  else{cu=null;if(unsub){unsub();unsub=null}showScreen('login')}
+});
+
+// ── FIRESTORE ──
+function uid(){return cu.uid}
+function subscribe(){
+  if(unsub)unsub();
+  unsub=db.collection(`users/${uid()}/brands`).orderBy('createdAt','asc').onSnapshot(snap=>{
+    if(snap.empty){importInitial();return}
+    brands=[];
+    snap.forEach(d=>{
+      const b={fid:d.id,...d.data()};
+      if(b.company==='Brizeus')b.company='Milho';
+      if(b.company==='Energy/Tumar')b.company='EnergyTumar';
+      brands.push(b);
+    });
+    renderPage();
+  },()=>subscribeNoOrder());
+}
+function subscribeNoOrder(){
+  if(unsub)unsub();
+  unsub=db.collection(`users/${uid()}/brands`).onSnapshot(snap=>{
+    if(snap.empty){importInitial();return}
+    brands=[];
+    snap.forEach(d=>{
+      const b={fid:d.id,...d.data()};
+      if(b.company==='Brizeus')b.company='Milho';
+      if(b.company==='Energy/Tumar')b.company='EnergyTumar';
+      brands.push(b);
+    });
+    renderPage();
+  });
+}
+async function importInitial(){
+  const batch=db.batch(),col=db.collection(`users/${uid()}/brands`);
+  IB.forEach((b,i)=>{const ref=col.doc();batch.set(ref,{...b,priority:'',requestedBy:'',requestedDate:'',assignedTo:'',contactName:'',contactEmail:'',nextAction:'',nextActionDate:'',markets:'',lastContactDate:'',followupCount:b.followupCount||0,achievedDate:b.achievedDate||'',achievements:b.achievements||[],activityLog:[],createdAt:firebase.firestore.Timestamp.fromMillis(Date.now()+i),updatedAt:firebase.firestore.FieldValue.serverTimestamp()})});
+  await batch.commit();toast('Marcas importadas ✓','ok');
+}
+async function saveB(b){
+  const{fid,...d}=b;d.updatedAt=firebase.firestore.FieldValue.serverTimestamp();if(!d.activityLog)d.activityLog=[];
+  if(fid)await db.doc(`users/${uid()}/brands/${fid}`).update(d);
+  else{d.createdAt=firebase.firestore.FieldValue.serverTimestamp();await db.collection(`users/${uid()}/brands`).add(d)}
+}
+async function delB(fid){await db.doc(`users/${uid()}/brands/${fid}`).delete()}
+async function loadSettings(){
+  try{const d=await db.doc(`users/${uid()}/settings/data`).get();if(d.exists){const s=d.data();if(s.templates)cT=s.templates;if(s.customCats)customCats=s.customCats;}}catch(e){}
+  const t=getT(tKey);tSubj=t.s||'';tBody=t.b||'';
+}
+async function saveSettings(){try{await db.doc(`users/${uid()}/settings/data`).set({templates:cT,customCats},{merge:true})}catch(e){}}
+function getT(k){return cT[k]||DT[k]||{s:'',b:''}}
+
+// ── UTILS ──
+function esc(s){return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+function dAgo(d){if(!d)return null;const n=Math.floor((Date.now()-new Date(d+'T12:00:00').getTime())/86400000);return isNaN(n)?null:n}
+function today(){return new Date().toISOString().slice(0,10)}
+function fmtD(d){if(!d)return'—';return new Date(d+'T12:00:00').toLocaleDateString('es-AR',{day:'2-digit',month:'short',year:'numeric'})}
+function addLog(b,type,note,followupDate=''){if(!b.activityLog)b.activityLog=[];b.activityLog.unshift({date:today(),time:new Date().toLocaleTimeString('es',{hour:'2-digit',minute:'2-digit'}),type,note,followupDate});if(b.activityLog.length>100)b.activityLog=b.activityLog.slice(0,100)}
+function toast(msg,type=''){const t=document.getElementById('toast');t.textContent=msg;t.className='toast'+(type?' '+type:'');t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2600)}
+function cnt(s){return brands.filter(b=>b.status===s).length}
+function cntCo(co){return brands.filter(b=>b.company===co&&b.status!=='Conseguida').length}
+function getAch(){
+  // Returns flat list of {brand, achievedCompany, achievedDate} for each achievement
+  const result=[];
+  brands.forEach(b=>{
+    if(b.achievements&&b.achievements.length){
+      b.achievements.forEach(a=>{result.push({...b,_achCo:a.company,_achDate:a.date,_achNotes:a.notes||''})});
+    } else if(b.status==='Conseguida'){
+      // legacy: single achieved entry
+      result.push({...b,_achCo:b.company,_achDate:b.achievedDate||''});
+    }
+  });
+  return result.sort((a,b)=>(b._achDate||'').localeCompare(a._achDate||''));
+}
+function getAchBrands(){return brands.filter(b=>(b.achievements&&b.achievements.length)||(b.status==='Conseguida'))}
+function isActiveFor(b,coKey){
+  // brand is active for a company if it doesn't have an achievement for that company yet
+  if(b.achievements&&b.achievements.length){
+    return!b.achievements.some(a=>a.company===coKey);
+  }
+  return b.status!=='Conseguida';
+}
+function getRem(){return brands.filter(b=>{const d=dAgo(b.lastContactDate);return(b.status==='Contactado'||b.status==='Esperando respuesta')&&d!==null&&d>=7}).sort((a,b)=>(dAgo(b.lastContactDate)||0)-(dAgo(a.lastContactDate)||0))}
+function getPend(){
+  // A brand is pending if it's not fully negative AND has at least one company where it's not yet achieved
+  return brands.filter(b=>{
+    if(b.status==='Negativo'||b.status==='Sin contacto encontrado')return false;
+    if(b.achievements&&b.achievements.length===3)return false; // achieved for all 3 companies
+    return true;
+  });
+}
+function getActive(){return brands.filter(b=>b.status!=='Conseguida')}
+function getFilt(){
+  return getActive().filter(b=>{
+    if(fCos.size<3&&!fCos.has(b.company))return false;
+    if(fSt&&b.status!==fSt)return false;
+    if(fCat&&b.category!==fCat)return false;
+    if(fPr&&b.priority!==fPr)return false;
+    if(fS){const q=fS.toLowerCase();return b.brand.toLowerCase().includes(q)||(b.notes||'').toLowerCase().includes(q)||(b.contactName||'').toLowerCase().includes(q)||(b.requestedBy||'').toLowerCase().includes(q)}
+    return true;
+  });
+}
+const SPR={'Alta':0,'Media':1,'Baja':2,'':3};
+const SST=Object.fromEntries(ST.map((s,i)=>[s,i]));
+function toggleCo(co){if(fCos.has(co)){if(fCos.size>1)fCos.delete(co)}else{fCos.add(co)}renderPage()}
+function coChips(){return CO_KEYS.map(k=>{const c=COMPANIES[k];const on=fCos.has(k);return`<span class="co-chip ${k.toLowerCase()} ${on?'on':'off'}" onclick="toggleCo('${k}')">${on?'✓ ':''} ${c.label}</span>`}).join('')}
+function sortB(arr){
+  const dir=sortDir==='asc'?1:-1;
+  return[...arr].sort((a,b)=>{
+    if(sortBy==='brand')return dir*((a.brand||'').toLowerCase()<(b.brand||'').toLowerCase()?-1:1);
+    if(sortBy==='company')return dir*((a.company||'')<(b.company||'')?-1:1);
+    if(sortBy==='category')return dir*((a.category||'')<(b.category||'')?-1:1);
+    if(sortBy==='status')return dir*((SST[a.status]||99)-(SST[b.status]||99));
+    if(sortBy==='priority')return dir*((SPR[a.priority||''])-(SPR[b.priority||'']));
+    if(sortBy==='lastContact')return dir*((a.lastContactDate||'')<(b.lastContactDate||'')?-1:1);
+    if(sortBy==='nextAction')return dir*((a.nextActionDate||'')<(b.nextActionDate||'')?-1:1);
+    return dir*((a.brand||'').toLowerCase()<(b.brand||'').toLowerCase()?-1:1);
+  });
+}
+function coTag(b){const ck=b.company||'Energy';const cls={'Milho':'co-m','Tumar':'co-t','Joacan':'co-j','EnergyTumar':'co-et'}[ck]||'co-e';const lbl={'Milho':'Milho','Tumar':'Tumar','Joacan':'Joacan','EnergyTumar':'En/Tu'}[ck]||ck;return`<span class="cotag ${cls}">${lbl}</span>`}
+function catTag(b){if(!b.category)return'';return`<span class="cattag">${catIcon(b.category)} ${esc(b.category)}</span>`}
+
+// ── NAV ──
+function goto(p){if(p==='home'){homeView='select';homeGroup='category';homeSearch='';}
+  page=p;document.querySelectorAll('.nav-item').forEach(e=>e.classList.remove('on'));
+  const btn=document.getElementById('nav-'+p);if(btn)btn.classList.add('on');
+  Object.values(ci).forEach(c=>{try{c.destroy()}catch(e){}});ci={};
+  renderPage();
+}
+function openModal(html){document.getElementById('modal-content').innerHTML=html;document.getElementById('overlay').style.display='flex'}
+function closeModal(){document.getElementById('overlay').style.display='none';gRes='';gSubj='';gLoad=false;gCopied=false;translating=false;eTab='info'}
+
+// ── RENDER ──
+function renderPage(){
+  const rem=getRem(),rb=document.getElementById('rem-badge');
+  if(rem.length){rb.style.display='inline-flex';rb.textContent=rem.length}else rb.style.display='none';
+  const mc=document.getElementById('mc');
+  if(page==='home')mc.innerHTML=renderHome();
+  else if(page==='dashboard')mc.innerHTML=renderDash();
+  else if(page==='brands')mc.innerHTML=renderBrands();
+  else if(page==='pendientes')mc.innerHTML=renderPend();
+  else if(page==='kanban')mc.innerHTML=renderKanban();
+  else if(page==='reminders')mc.innerHTML=renderRem();
+  else if(page==='achieved')mc.innerHTML=renderAch();
+  else if(page==='nointeresados')mc.innerHTML=renderNoInt();
+  else if(page==='nointeresados')mc.innerHTML=renderNoInt();
+  else if(page==='templates')mc.innerHTML=renderTmpl();
+  else if(page==='install')mc.innerHTML=renderInstall();
+  if(page==='dashboard')setTimeout(initCharts,80);
+}
+
+// ── HOME PAGE (brands by company) ──
+function renderHome(){
+  const ach=getAch(),rem=getRem();
+  function coBlock(coKey){
+    const co=COMPANIES[coKey];
+    const cb=brands.filter(b=>b.company===coKey&&b.status!=='Conseguida');
+    if(!cb.length)return`<div class="co-section"><div class="co-section-hdr ${coKey.toLowerCase()}" style="opacity:.5"><span class="cotag ${co.cls}">${co.short}</span><span class="co-name">${co.label}</span><span class="co-count">Sin marcas activas</span></div></div>`;
+    // mini stat bar
+    const stCounts=ST.filter(s=>s!=='Conseguida').map(s=>({s,n:cb.filter(b=>b.status===s).length})).filter(x=>x.n>0);
+    const statBar=stCounts.map(x=>`<span class="badge ${SC[x.s]||'b-sin'}" style="font-size:10px;padding:2px 7px">${SL[x.s]} <strong>${x.n}</strong></span>`).join('');
+    // group by category inside company
+    const usedCats=[...new Set(cb.map(b=>b.category||'Other'))].sort((a,b2)=>allCats().indexOf(a)-allCats().indexOf(b2));
+    const catBlocks=usedCats.map(cat=>{
+      const catBrands=cb.filter(b=>(b.category||'Other')===cat);
+      const rows=catBrands.map(b=>{
+        const d=dAgo(b.lastContactDate);
+        const od=(b.status==='Contactado'||b.status==='Esperando respuesta')&&d!==null&&d>=7;
+        return`<div class="bc" onclick="openBM('${b.fid}')">
+          <div>
+            <div class="bname">${esc(b.brand)}${od?`<span class="odp">${d}d</span>`:''}</div>
+          </div>
+          ${coTag(b)}
+          <span style="font-size:11px;color:var(--slate-l)">${esc(b.sheet||'')}</span>
+          <span class="badge ${SC[b.status]||'b-sin'}">${SL[b.status]||b.status}</span>
+          ${b.priority?`<span class="badge ${PC[b.priority]}">${b.priority}</span>`:'<span></span>'}
+          <div class="rowact">
+            <button class="mailbtn" onclick="event.stopPropagation();qMail('${b.fid}')">✉ Hoy</button>
+            <button class="btn bs btn-ico btn-sm" onclick="event.stopPropagation();openBM('${b.fid}')">✎</button>
+          </div>
+        </div>`;
+      }).join('');
+      return`<div class="cat-section">
+        <div class="cat-hdr"><span class="cat-icon">${catIcon(cat)}</span><span class="cat-name">${cat}</span><span class="cat-cnt">${catBrands.length}</span></div>
+        <div class="lh"><span>Marca</span><span>Empresa</span><span>Lista</span><span>Estado</span><span>Prioridad</span><span></span></div>
+        <div class="bl">${rows}</div>
+      </div>`;
+    }).join('');
+    return`<div class="co-section">
+      <div class="co-section-hdr ${coKey.toLowerCase()}" style="cursor:pointer" onclick="fCos=new Set(['${coKey}']);goto('brands')">
+        <span class="cotag ${co.cls}">${co.short}</span>
+        <span class="co-name">${co.label}</span>
+        <span style="display:flex;gap:5px;flex-wrap:wrap;margin-left:10px">${statBar}</span>
+        <span class="co-count">${cb.length} activas</span>
+      </div>
+      ${catBlocks}
+    </div>`;
+  }
+  const remBadge=rem.length>0?`<button class="btn bd btn-sm" onclick="goto('reminders')">⚠ ${rem.length} sin respuesta</button>`:'';
+  const achBadge=ach.length>0?`<button class="btn bgr btn-sm" onclick="goto('achieved')">✦ ${ach.length} conseguidas</button>`:'';
+  return`<div class="ph">
+    <div><div class="pt">Marcas</div><div class="ps">${brands.length} marcas en total · ${ach.length} conseguidas</div></div>
+    <div class="pac">
+      ${remBadge}${achBadge}
+      <button class="btn bp" onclick="openAddM()">+ Agregar marca</button>
+    </div>
+  </div>
+  ${CO_KEYS.map(k=>coBlock(k)).join('')}`;
+}
+
+// ── NO INTERESADOS ──
+function renderNoInt(){
+  const noInt=brands.filter(b=>b.status==='Negativo'||b.status==='Sin contacto encontrado');
+  const byco=CO_KEYS.map(k=>({co:COMPANIES[k],brands:noInt.filter(b=>b.company===k)})).filter(x=>x.brands.length);
+  if(!noInt.length)return`<div class="ph"><div><div class="pt">No interesados</div></div></div><div class="empty" style="margin:16px 24px"><div class="empty-ico">👍</div><div class="empty-t">Ninguna marca aquí</div><div class="empty-s">Las marcas que rechacen distribución LATAM aparecerán aquí</div></div>`;
+  const sections=byco.map(({co,brands:cb})=>{
+    const rows=cb.map(b=>`<div class="bc" onclick="openBM('${b.fid}')"><div><div class="bname">${esc(b.brand)}</div></div>${coTag(b)}${b.category?`<span class="cattag">${catIcon(b.category)} ${esc(b.category)}</span>`:'<span></span>'}<span class="badge ${SC[b.status]||'b-neg'}">${SL[b.status]||b.status}</span>${b.lastContactDate?`<span style="font-size:11px;color:var(--text2)">${b.lastContactDate}</span>`:'<span></span>'}<div><button class="btn bs btn-ico btn-sm" onclick="event.stopPropagation();openBM('${b.fid}')">✎</button></div></div>`).join('');
+    return`<div class="co-section"><div class="co-section-hdr ${co.key.toLowerCase()}"><span class="cotag ${co.key==='Milho'?'co-m':co.key==='Tumar'?'co-t':'co-e'}">${co.short}</span><span class="co-name">${co.label}</span><span class="co-count">${cb.length}</span></div><div class="lh"><span>Marca</span><span>Empresa</span><span>Categoría</span><span>Estado</span><span>Último contacto</span><span></span></div><div class="bl">${rows}</div></div>`;
+  }).join('');
+  return`<div class="ph"><div><div class="pt">No interesados</div><div class="ps">${noInt.length} marcas sin interés en distribución LATAM</div></div></div><div class="page-body">${sections}</div>`;
+}
+
+// ── HOME ──
+function renderHome(){
+  const ach=getAch(),rem=getRem();
+  const achClubs=ach.filter(b=>b._achCo==='Milho').length;
+  const achDist=ach.filter(b=>b._achCo!=='Milho').length;
+  const activeClubs=brands.filter(b=>b.company==='Milho'&&b.status!=='Conseguida').length;
+  const activeDist=brands.filter(b=>b.company!=='Milho'&&b.status!=='Conseguida').length;
+  const remClubs=rem.filter(b=>b.company==='Milho').length;
+  const remDist=rem.filter(b=>b.company!=='Milho').length;
+
+  // ── SELECTION SCREEN ──
+  if(homeView==='select'){
+    return`<div class="ph">
+      <div><div class="pt">Brand Tracker</div><div class="ps">${brands.length} marcas en total · ${ach.length} conseguidas</div></div>
+      <div class="pac">
+        ${rem.length>0?`<button class="btn bd btn-sm" onclick="goto('reminders')">⚠ ${rem.length} sin respuesta</button>`:''}
+        <button class="btn bp" onclick="openAddM()">+ Agregar marca</button>
+      </div>
+    </div>
+    <div class="page-body">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:8px">
+        <div onclick="homeView='clubs';renderPage()" style="background:var(--surface);border:2px solid var(--border);border-radius:12px;padding:28px 24px;cursor:pointer;transition:all .15s;box-shadow:var(--sh);position:relative;overflow:hidden">
+          <div style="position:absolute;top:0;left:0;right:0;height:5px;background:var(--milho);border-radius:12px 12px 0 0"></div>
+          <div style="font-size:42px;margin-bottom:14px">🏪</div>
+          <div style="font-size:20px;font-weight:700;color:var(--text);margin-bottom:4px">Milho Brands</div>
+          <div style="font-size:13px;color:var(--text2);margin-bottom:18px">Clubs · Retail · MAGMA</div>
+          <div style="display:flex;flex-direction:column;gap:6px">
+            <div style="display:flex;align-items:center;justify-content:space-between;background:var(--milho-bg);border-radius:8px;padding:8px 14px">
+              <span style="font-size:12px;font-weight:600;color:#1756a9">Marcas activas</span>
+              <span style="font-size:22px;font-weight:700;color:#1756a9">${activeClubs}</span>
+            </div>
+            <div style="display:flex;gap:8px">
+              <div style="flex:1;background:var(--green-bg);border-radius:8px;padding:7px 12px;text-align:center">
+                <div style="font-size:11px;color:#007a47;font-weight:600">Conseguidas</div>
+                <div style="font-size:18px;font-weight:700;color:#007a47">${achClubs}</div>
+              </div>
+              ${remClubs>0?`<div style="flex:1;background:var(--red-bg);border-radius:8px;padding:7px 12px;text-align:center"><div style="font-size:11px;color:var(--red);font-weight:600">Recordatorios</div><div style="font-size:18px;font-weight:700;color:var(--red)">${remClubs}</div></div>`:''}
+            </div>
+          </div>
+          <div style="margin-top:16px;font-size:12px;font-weight:600;color:var(--milho)">Ver Milho Brands →</div>
+        </div>
+        <div onclick="homeView='dist';renderPage()" style="background:var(--surface);border:2px solid var(--border);border-radius:12px;padding:28px 24px;cursor:pointer;transition:all .15s;box-shadow:var(--sh);position:relative;overflow:hidden">
+          <div style="position:absolute;top:0;left:0;right:0;height:5px;background:linear-gradient(90deg,var(--energy) 50%,var(--tumar) 50%);border-radius:12px 12px 0 0"></div>
+          <div style="font-size:42px;margin-bottom:14px">🌎</div>
+          <div style="font-size:20px;font-weight:700;color:var(--text);margin-bottom:4px">Distribución</div>
+          <div style="font-size:13px;color:var(--text2);margin-bottom:18px">Energy Brands · Tumar Group</div>
+          <div style="display:flex;flex-direction:column;gap:6px">
+            <div style="display:flex;align-items:center;justify-content:space-between;background:var(--energy-bg);border-radius:8px;padding:8px 14px">
+              <span style="font-size:12px;font-weight:600;color:#007a47">Marcas activas</span>
+              <span style="font-size:22px;font-weight:700;color:#007a47">${activeDist}</span>
+            </div>
+            <div style="display:flex;gap:8px">
+              <div style="flex:1;background:var(--green-bg);border-radius:8px;padding:7px 12px;text-align:center">
+                <div style="font-size:11px;color:#007a47;font-weight:600">Conseguidas</div>
+                <div style="font-size:18px;font-weight:700;color:#007a47">${achDist}</div>
+              </div>
+              ${remDist>0?`<div style="flex:1;background:var(--red-bg);border-radius:8px;padding:7px 12px;text-align:center"><div style="font-size:11px;color:var(--red);font-weight:600">Recordatorios</div><div style="font-size:18px;font-weight:700;color:var(--red)">${remDist}</div></div>`:''}
+            </div>
+          </div>
+          <div style="margin-top:16px;display:flex;gap:6px"><span class="cotag co-e">Energy</span><span class="cotag co-t">Tumar</span></div>
+          <div style="margin-top:10px;font-size:12px;font-weight:600;color:var(--energy)">Ver Distribución →</div>
+        </div>
+      </div>
+    </div>`;
+  }
+
+  // ── SHARED: full table with sort + group ──
+  function fullTable(bArr, title, icon, accentColor){
+    const filtered=homeSearch?bArr.filter(b=>b.brand.toLowerCase().includes(homeSearch.toLowerCase())||(b.category||'').toLowerCase().includes(homeSearch.toLowerCase())):bArr;
+    const sorted=sortB(filtered);
+    // Group logic
+    const GROUP_OPTS=[
+      {k:'none',   l:'Sin agrupar'},
+      {k:'category',l:'Categoría'},
+      {k:'status', l:'Estado'},
+      {k:'company',l:'Empresa'},
+      {k:'priority',l:'Prioridad'},
+    ];
+    const SORT_OPTS=[
+      {k:'brand',        l:'Marca'},
+      {k:'category',     l:'Categoría'},
+      {k:'status',       l:'Estado'},
+      {k:'priority',     l:'Prioridad'},
+      {k:'requestedDate',l:'Fecha pedida'},
+      {k:'lastContact',  l:'Último contacto'},
+      {k:'nextAction',   l:'Próxima acción'},
+    ];
+
+    function brandRow(b){
+      const d=dAgo(b.lastContactDate);
+      const od=(b.status==='Contactado'||b.status==='Esperando respuesta')&&d!==null&&d>=7;
+      return`<div class="bc" onclick="openBM('${b.fid}')">
+        <div><div class="bname">${esc(b.brand)}${od?`<span class="odp">${d}d</span>`:''}</div></div>
+        ${coTag(b)}
+        <span class="cattag">${b.category?catIcon(b.category)+' '+esc(b.category):esc(b.sheet||'')}</span>
+        <span class="badge ${SC[b.status]||'b-sin'}">${SL[b.status]||b.status}</span>
+        ${b.priority?`<span class="badge ${PC[b.priority]}">${b.priority}</span>`:'<span></span>'}
+        <div style="display:flex;gap:4px;align-items:center;justify-content:flex-end">
+          <button class="mailbtn" onclick="event.stopPropagation();qMail('${b.fid}')">✉ Hoy</button>
+          <button class="btn bs btn-ico btn-sm" onclick="event.stopPropagation();openBMTab('${b.fid}','actividad')" title="Ver historial" style="font-size:13px">💬</button>
+        </div>
+      </div>`;
+    }
+
+    const header=`<div class="lh"><span>Marca</span><span>Empresa</span><span>Categoría</span><span>Estado</span><span>Prioridad</span><span></span></div>`;
+
+    let tableHTML='';
+    if(homeGroup==='none'){
+      tableHTML=`<div class="co-section"><div style="background:var(--surface)">${header}<div class="bl">${sorted.map(brandRow).join('')||'<div class="empty"><div class="empty-s">Sin marcas</div></div>'}</div></div></div>`;
+    } else {
+      // group by selected field
+      function groupVal(b){
+        if(homeGroup==='category') return b.category||'Sin categoría';
+        if(homeGroup==='status')   return SL[b.status]||b.status;
+        if(homeGroup==='company')  return b.company==='Milho'?'Milho Brands':b.company==='Energy'?'Energy Brands':'Tumar Group';
+        if(homeGroup==='priority') return b.priority||'Sin prioridad';
+        return '—';
+      }
+      // get ordered unique group values
+      let gVals;
+      if(homeGroup==='status')   gVals=ST.map(s=>SL[s]).filter(v=>sorted.some(b=>groupVal(b)===v));
+      else if(homeGroup==='priority') gVals=['Alta','Media','Baja','Sin prioridad'].filter(v=>sorted.some(b=>groupVal(b)===v));
+      else gVals=[...new Set(sorted.map(groupVal))];
+
+      tableHTML=gVals.map(gv=>{
+        const gb=sorted.filter(b=>groupVal(b)===gv);
+        const gicon=homeGroup==='category'?catIcon(gv)+' ':(homeGroup==='status'?'':'');
+        return`<div class="co-section" style="margin-bottom:10px">
+          <div style="display:flex;align-items:center;gap:10px;padding:8px 14px;background:var(--surface);border-bottom:1px solid var(--border);border-radius:var(--rl) var(--rl) 0 0">
+            <span style="font-size:13px;font-weight:700;color:var(--text)">${gicon}${esc(gv)}</span>
+            <span class="co-count">${gb.length}</span>
+          </div>
+          ${header}<div class="bl">${gb.map(brandRow).join('')}</div>
+        </div>`;
+      }).join('');
+    }
+
+    const sortBtns=SORT_OPTS.map(o=>`<button class="sortbtn ${sortBy===o.k?'on':''}" onclick="sortBy='${o.k}';sortDir=sortBy==='${o.k}'&&sortDir==='asc'?'desc':'asc';renderPage()">${o.l}${sortBy===o.k?(sortDir==='asc'?' ↑':' ↓'):''}</button>`).join('');
+    const groupBtns=GROUP_OPTS.map(o=>`<button class="sortbtn ${homeGroup===o.k?'on':''}" onclick="homeGroup='${o.k}';renderPage()">${o.l}</button>`).join('');
+
+    return`<div class="ph">
+      <div><button class="btn bs btn-sm" onclick="homeView='select';renderPage()">← Volver</button></div>
+      <div style="flex:1;margin:0 12px"><div class="pt">${icon} ${title}</div><div class="ps">${bArr.length} marcas activas</div></div>
+      <div class="pac"><button class="btn bp" onclick="openAddM()">+ Agregar</button></div>
+    </div>
+    <div style="padding:8px 24px;background:var(--surface);border-bottom:1px solid var(--border);display:flex;flex-wrap:wrap;gap:10px;align-items:center">
+      <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap">
+        <span class="sort-lbl">Ordenar:</span>${sortBtns}
+      </div>
+      <div style="width:1px;height:18px;background:var(--border)"></div>
+      <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap">
+        <span class="sort-lbl">Agrupar:</span>${groupBtns}
+      </div>
+    </div>
+    <div class="cbar">${bArr.length} marcas · ✉ Hoy registra el mail enviado</div>
+    <div class="page-body" style="padding-top:8px">${tableHTML}</div>`;
+  }
+
+  // ── CLUBS VIEW ──
+  if(homeView==='clubs'){
+    const cb=brands.filter(b=>b.company==='Milho'&&b.status!=='Conseguida');
+    return fullTable(cb,'Milho Brands','🏪','var(--milho)');
+  }
+
+  // ── DIST VIEW ──
+  if(homeView==='dist'){
+    const db=brands.filter(b=>b.company!=='Milho'&&b.status!=='Conseguida');
+    return fullTable(db,'Distribución — Energy & Tumar','🌎','var(--energy)');
+  }
+  return '';
+}
+
+// ── PENDIENTES ──
+function renderPend(){
+  const pend=getPend();
+  const pendClubs=pend.filter(b=>b.company==='Milho');
+  const pendEnergy=pend.filter(b=>b.company==='Energy');
+  const pendTumar=pend.filter(b=>b.company==='Tumar');
+
+  function catRows(bArr){
+    return bArr.map(b=>{
+      const d=dAgo(b.lastContactDate);
+      const od=(b.status==='Contactado'||b.status==='Esperando respuesta')&&d!==null&&d>=7;
+      return`<div class="bc" onclick="openBM('${b.fid}')">
+        <div><div class="bname">${esc(b.brand)}${od?`<span class="odp">${d}d</span>`:''}</div></div>`:''}</div>
+        ${coTag(b)}<span class="cattag">${esc(b.sheet||'')}</span>
+        <span class="badge ${SC[b.status]||'b-sin'}">${SL[b.status]||b.status}</span>
+        ${b.priority?`<span class="badge ${PC[b.priority]}">${b.priority}</span>`:'<span></span>'}
+        <div><button class="mailbtn" onclick="event.stopPropagation();qMail('${b.fid}')">✉ Hoy</button>
+          <button class="btn bs btn-ico btn-sm" onclick="event.stopPropagation();openBMTab('${b.fid}','actividad')" title="Historial" style="font-size:13px">💬</button></div>
+      </div>`;
+    }).join('');
+  }
+
+  function pendSection(title, icon, bArr, borderColor, coChipCls){
+    if(!bArr.length) return`<div class="co-section"><div class="co-section-hdr" style="border-left:4px solid ${borderColor};opacity:.5"><span style="font-size:18px">${icon}</span><span class="co-name">${title}</span><span class="co-count">0 pendientes</span></div></div>`;
+    const usedCats=[...new Set(bArr.map(b=>b.category||'Other'))].sort((a,b2)=>allCats().indexOf(a)-allCats().indexOf(b2));
+    const cats=usedCats.map(cat=>{
+      const cb=bArr.filter(b=>(b.category||'Other')===cat);
+      if(!cb.length) return '';
+      return`<div class="cat-section">
+        <div class="cat-hdr"><span class="cat-icon">${catIcon(cat)}</span><span class="cat-name">${cat}</span><span class="cat-cnt">${cb.length}</span></div>
+        <div class="lh"><span>Marca</span><span>Empresa</span><span>Lista</span><span>Estado</span><span>Prioridad</span><span></span></div>
+        <div class="bl">${catRows(cb)}</div>
+      </div>`;
+    }).join('');
+    return`<div class="co-section">
+      <div class="co-section-hdr" style="border-left:4px solid ${borderColor}">
+        <span style="font-size:18px">${icon}</span>
+        <span class="co-name">${title}</span>
+        <span class="co-count">${bArr.length} pendientes</span>
+      </div>
+      ${cats}
+    </div>`;
+  }
+
+  // Distribución: Energy + Tumar juntos pero con sub-header por empresa
+  function distPendSection(){
+    const all=[...sortB(pendEnergy),...sortB(pendTumar)];
+    if(!all.length) return`<div class="co-section"><div class="co-section-hdr" style="border-left:4px solid var(--energy);opacity:.5"><span style="font-size:18px">🌎</span><span class="co-name">Distribución — Energy & Tumar</span><span class="co-count">0 pendientes</span></div></div>`;
+    function coSub(coKey, bArr, label, cls){
+      if(!bArr.length) return '';
+      const usedCats=[...new Set(bArr.map(b=>b.category||'Other'))].sort((a,b2)=>allCats().indexOf(a)-allCats().indexOf(b2));
+      return`<div style="border-left:3px solid ${coKey==='Energy'?'var(--energy)':'var(--tumar)'};margin-left:16px;margin-bottom:4px">
+        <div style="display:flex;align-items:center;gap:8px;padding:7px 14px;background:var(--surface2);border-bottom:1px solid var(--border)">
+          <span class="cotag ${cls}">${coKey}</span><span style="font-size:12px;font-weight:700;color:var(--text2)">${label}</span><span class="co-count" style="margin-left:auto">${bArr.length}</span>
+        </div>
+        ${usedCats.map(cat=>{const cb=bArr.filter(b=>(b.category||'Other')===cat);if(!cb.length)return'';return`<div class="cat-section"><div class="cat-hdr"><span class="cat-icon">${catIcon(cat)}</span><span class="cat-name">${cat}</span><span class="cat-cnt">${cb.length}</span></div><div class="lh"><span>Marca</span><span>Empresa</span><span>Lista</span><span>Estado</span><span>Prioridad</span><span></span></div><div class="bl">${catRows(cb)}</div></div>`}).join('')}
+      </div>`;
+    }
+    return`<div class="co-section">
+      <div class="co-section-hdr" style="border-left:4px solid var(--energy)">
+        <span style="font-size:18px">🌎</span><span class="co-name">Distribución — Energy & Tumar</span><span class="co-count">${all.length} pendientes</span>
+      </div>
+      ${coSub('Energy', sortB(pendEnergy), 'Energy Brands', 'co-e')}
+      ${coSub('Tumar', sortB(pendTumar), 'Tumar Group', 'co-t')}
+    </div>`;
+  }
+
+  return`<div class="ph">
+    <div><div class="pt">Pendientes</div><div class="ps">${pend.length} marcas por conseguir</div></div>
+    <div class="pac">
+      <button class="btn bs btn-sm" onclick="sortBy='priority';renderPage()">Por prioridad</button>
+      <button class="btn bs btn-sm" onclick="sortBy='status';renderPage()">Por estado</button>
+    </div>
+  </div>
+  <div class="page-body">
+    ${pendSection('Clubs — Milho Brands','🏪',sortB(pendClubs),'var(--milho)','co-m')}
+    ${distPendSection()}
+  </div>`;
+}
+
+// ── DASHBOARD ──
+function renderDash(){
+  const ach=getAch(),rem=getRem(),pend=getPend();
+  const wk=[];brands.forEach(b=>(b.activityLog||[]).filter(l=>dAgo(l.date)!==null&&dAgo(l.date)<=7).forEach(l=>wk.push({brand:b.brand,log:l})));
+  wk.sort((a,b)=>b.log.date.localeCompare(a.log.date));
+  const na=brands.filter(b=>b.nextActionDate&&b.nextActionDate>=today()&&b.status!=='Conseguida').sort((a,b)=>a.nextActionDate.localeCompare(b.nextActionDate)).slice(0,8);
+  const actH=wk.slice(0,10).map(x=>`<div class="act-item"><div class="act-dot"></div><div class="act-txt"><strong>${esc(x.brand)}</strong> — ${esc(x.log.note)}<div class="act-dt">${esc(x.log.date)} ${esc(x.log.time||'')}</div></div></div>`).join('')||'<div style="font-size:12px;color:var(--slate-l);padding:8px 0">Sin actividad esta semana</div>';
+  const naH=na.map(b=>`<div class="na-item"><div class="na-date">${fmtD(b.nextActionDate)}</div><div><div class="na-brand">${esc(b.brand)}</div><div class="na-act">${esc(b.nextAction||'—')}</div></div></div>`).join('')||'<div style="font-size:12px;color:var(--slate-l);padding:8px 0">Sin próximas acciones</div>';
+  return`<div class="ph"><div><div class="pt">Dashboard</div><div class="ps">Resumen general</div></div></div>
+  <div class="sg">
+    <div class="sc sc-total"><div class="slbl">Total marcas</div><div class="snum">${brands.length}</div></div>
+    <div class="sc sc-cons"><div class="slbl">Conseguidas</div><div class="snum">${ach.length}</div></div>
+    <div class="sc sc-conv"><div class="slbl">En gestión activa</div><div class="snum">${pend.length}</div></div>
+    <div class="sc sc-neg"><div class="slbl">Recordatorios</div><div class="snum">${rem.length}</div></div>
+  </div>
+  <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:22px">
+    <div class="sc" style="border-left:4px solid var(--milho)"><div class="slbl">Milho Brands</div><div class="snum" style="color:var(--milho)">${cntCo('Milho')}</div></div>
+    <div class="sc" style="border-left:4px solid var(--energy)"><div class="slbl">Energy Brands</div><div class="snum" style="color:var(--energy)">${cntCo('Energy')}</div></div>
+    <div class="sc" style="border-left:4px solid var(--tumar)"><div class="slbl">Tumar Group</div><div class="snum" style="color:var(--tumar)">${cntCo('Tumar')}</div></div>
+  </div>
+  <div class="dg">
+    <div class="dc"><div class="dct">Estado de marcas activas</div><div style="max-height:220px;display:flex;align-items:center;justify-content:center"><canvas id="c-donut" height="200"></canvas></div></div>
+    <div class="dc"><div class="dct">Por categoría</div><div style="max-height:220px"><canvas id="c-bar" height="200"></canvas></div></div>
+    <div class="dc"><div class="dct">Actividad esta semana</div>${actH}</div>
+    <div class="dc"><div class="dct">Próximas acciones</div>${naH}</div>
+  </div>`;
+}
+function initCharts(){
+  const active=getActive();
+  const sv=ST.filter(s=>s!=='Conseguida').map(s=>active.filter(b=>b.status===s).length);
+  const dc=document.getElementById('c-donut');
+  if(dc)try{ci.donut=new Chart(dc,{type:'doughnut',data:{labels:ST.filter(s=>s!=='Conseguida').map(s=>SL[s]),datasets:[{data:sv,backgroundColor:["#9CA3AF","#3B82F6","#F59E0B","#8B5CF6","#EF4444","#F97316"],borderWidth:2,borderColor:'#fff'}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'right',labels:{font:{size:10},boxWidth:10,padding:8}}}}})}catch(e){}
+  const cats=allCats();const catCounts=cats.map(c=>active.filter(b=>b.category===c).length);
+  const bc=document.getElementById('c-bar');
+  if(bc)try{ci.bar=new Chart(bc,{type:'bar',data:{labels:cats.map(c=>catIcon(c)+' '+c),datasets:[{data:catCounts,backgroundColor:'#C4623A99',borderColor:'#C4623A',borderWidth:1,borderRadius:5}]},options:{responsive:true,maintainAspectRatio:false,indexAxis:'y',plugins:{legend:{display:false}},scales:{x:{beginAtZero:true,ticks:{font:{size:10}}},y:{ticks:{font:{size:10}}}}}})}catch(e){}
+}
+
+// ── BRANDS PAGE ──
+function renderBrands(){
+  const sorted=sortB(getFilt()),ach=getAch();
+  const statCards=[{s:"Sin contacto",cls:"sc-sin"},{s:"Contactado",cls:"sc-cont"},{s:"En conversacion",cls:"sc-conv"},{s:"Esperando respuesta",cls:"sc-esp"},{s:"Negativo",cls:"sc-neg"},{s:"Sin contacto encontrado",cls:"sc-noenc"},{s:"Conseguida",cls:"sc-cons",v:ach.length}];
+  const stats=statCards.map(x=>`<div class="sc ${x.cls}"><div class="slbl">${SL[x.s]||x.s}</div><div class="snum">${x.v!==undefined?x.v:cnt(x.s)}</div></div>`).join('');
+  const sBtns=[{k:'brand',l:'Marca'},{k:'company',l:'Empresa'},{k:'category',l:'Categoría'},{k:'status',l:'Estado'},{k:'priority',l:'Prioridad'},{k:'requestedDate',l:'Fecha pedida'},{k:'lastContact',l:'Último contacto'},{k:'nextAction',l:'Próxima acción'}].map(b=>`<button class="sortbtn ${sortBy===b.k?'on':''}" onclick="sortBy='${b.k}';sortDir=sortBy==='${b.k}'&&sortDir==='asc'?'desc':'asc';renderPage()">${b.l}${sortBy===b.k?(sortDir==='asc'?' ↑':' ↓'):''}</button>`).join('');
+  const rows=sorted.map(b=>{const d=dAgo(b.lastContactDate);const od=(b.status==='Contactado'||b.status==='Esperando respuesta')&&d!==null&&d>=7;return`<div class="bc" onclick="openBM('${b.fid}')"><div><div class="bname">${esc(b.brand)}${od?`<span class="odp">${d}d</span>`:''}</div></div>${coTag(b)}<span style="display:inline-flex;align-items:center;gap:3px;font-size:11px;color:var(--slate-l)">${b.category?catIcon(b.category)+'&nbsp;'+esc(b.category):''}</span><span class="badge ${SC[b.status]||'b-sin'}">${SL[b.status]||b.status}</span>${b.priority?`<span class="badge ${PC[b.priority]}">${b.priority}</span>`:'<span></span>'}<div class="rowact"><button class="mailbtn" onclick="event.stopPropagation();qMail('${b.fid}')">✉ Hoy</button><button class="btn bs btn-ico btn-sm" onclick="event.stopPropagation();openBMTab('${b.fid}','actividad')" title="Historial" style="font-size:13px">💬</button><button class="btn bs btn-ico btn-sm" onclick="event.stopPropagation();openBM('${b.fid}')">✎</button></div></div>`}).join('');
+  const catOpts=allCats().map(c=>`<option value="${c}" ${fCat===c?'selected':''}>${catIcon(c)} ${c}</option>`).join('');
+  return`<div class="ph"><div><div class="pt">Marcas</div><div class="ps">${brands.length} marcas · ${ach.length} conseguidas</div></div><div class="pac"><button class="btn bp" onclick="openAddM()">+ Agregar marca</button><button class="btn bs btn-sm" onclick="exportCSV()">↓ CSV</button></div></div>
+  <div class="sg">${stats}</div>
+  <div class="fb">
+    <div class="sw"><span class="si">⌕</span><input type="text" placeholder="Buscar..." value="${esc(fS)}" oninput="fS=this.value;renderPage()"></div>
+    ${coChips()}
+    <select onchange="fCat=this.value;renderPage()"><option value="">Todas las categorías</option>${catOpts}</select>
+    <select onchange="fSt=this.value;renderPage()"><option value="">Todos los estados</option>${ST.map(s=>`<option value="${s}" ${fSt===s?'selected':''}>${SL[s]}</option>`).join('')}</select>
+    <select onchange="fPr=this.value;renderPage()"><option value="">Toda prioridad</option>${PR.filter(p=>p).map(p=>`<option value="${p}" ${fPr===p?'selected':''}>${p}</option>`).join('')}</select>
+  </div>
+  <div class="sortbar"><span class="sort-lbl">Ordenar:</span>${sBtns}</div>
+  <div class="cbar">${sorted.length} marcas · ✉ Hoy registra el mail enviado</div>
+  <div class="lh"><span>Marca</span><span>Empresa</span><span>Categoría</span><span>Estado</span><span>Prioridad</span><span></span></div>
+  <div class="bl">${rows||'<div class="empty"><div class="empty-ico">🔍</div><div class="empty-t">Sin resultados</div><div class="empty-s">Probá cambiar los filtros</div></div>'}</div>`;
+}
+
+// ── PENDIENTES (empresa → categoría) ──
+function renderPend(){
+  const pend=getPend();
+  function coSection(coKey){
+    const co=COMPANIES[coKey];
+    const coBrands=sortB(pend.filter(b=>b.company===coKey));
+    if(!coBrands.length)return`<div class="co-section"><div class="co-section-hdr ${coKey.toLowerCase()}"><span class="cotag ${co.cls}">${co.short}</span><span class="co-name">${co.label}</span><span class="co-count">0 marcas</span></div></div>`;
+    // group by category
+    const usedCats=[...new Set(coBrands.map(b=>b.category||'Other'))].sort((a,b2)=>allCats().indexOf(a)-allCats().indexOf(b2));
+    const catSections=usedCats.map(cat=>{
+      const cb=coBrands.filter(b=>(b.category||'Other')===cat);
+      const rows=cb.map(b=>{const d=dAgo(b.lastContactDate);const od=(b.status==='Contactado'||b.status==='Esperando respuesta')&&d!==null&&d>=7;return`<div class="bc" onclick="openBM('${b.fid}')"><div><div class="bname">${esc(b.brand)}${od?`<span class="odp">${d}d</span>`:''}</div></div>`:''}</div>${coTag(b)}<span style="font-size:11px;color:var(--slate-l)">${esc(b.sheet||'')}</span><span class="badge ${SC[b.status]||'b-sin'}">${SL[b.status]||b.status}</span>${b.priority?`<span class="badge ${PC[b.priority]}">${b.priority}</span>`:'<span></span>'}<div class="rowact"><button class="mailbtn" onclick="event.stopPropagation();qMail('${b.fid}')">✉ Hoy</button><button class="btn bs btn-ico btn-sm" onclick="event.stopPropagation();openBMTab('${b.fid}','actividad')" title="Historial" style="font-size:13px">💬</button></div></div>`}).join('');
+      return`<div class="cat-section"><div class="cat-hdr"><span class="cat-icon">${catIcon(cat)}</span><span class="cat-name">${cat}</span><span class="cat-cnt">${cb.length}</span></div><div class="lh"><span>Marca</span><span>Empresa</span><span>Lista</span><span>Estado</span><span>Prioridad</span><span></span></div><div class="bl">${rows}</div></div>`;
+    }).join('');
+    return`<div class="co-section"><div class="co-section-hdr ${coKey.toLowerCase()}"><span class="cotag ${co.cls}">${co.short}</span><span class="co-name">${co.label}</span><span class="co-count">${coBrands.length} marcas</span></div>${catSections}</div>`;
+  }
+  return`<div class="ph"><div><div class="pt">Pendientes</div><div class="ps">${pend.length} marcas por conseguir · ordenadas por empresa y categoría</div></div><div class="pac"><button class="btn bs btn-sm" onclick="sortBy='priority';renderPage()">Por prioridad</button><button class="btn bs btn-sm" onclick="sortBy='status';renderPage()">Por estado</button></div></div>
+  ${CO_KEYS.map(k=>coSection(k)).join('')}`;
+}
+
+// ── KANBAN ──
+function renderKanban(){
+  const cols=KBC.map(status=>{
+    const cb=brands.filter(b=>b.status===status);
+    const cards=cb.map(b=>{const idx=KBC.indexOf(status);const prev=idx>0?KBC[idx-1]:null;const next=idx<KBC.length-1?KBC[idx+1]:null;return`<div class="kb-card" draggable="true" ondragstart="onDS(event,'${b.fid}')" onclick="openBM('${b.fid}')"><div class="kb-brand">${esc(b.brand)}</div><div class="kb-meta">${coTag(b)}${b.category?`<span class="cattag" style="font-size:10px;padding:1px 5px">${catIcon(b.category)} ${esc(b.category)}</span>`:''}</div><div class="kb-btns"><button class="kbtn" ${!prev?'disabled':''} onclick="event.stopPropagation();mvKB('${b.fid}','${prev||''}')">←</button><button class="kbtn" ${!next?'disabled':''} onclick="event.stopPropagation();mvKB('${b.fid}','${next||''}')">→</button></div></div>`}).join('');
+    const col=KBK[status]||'#6B7280';
+    return`<div class="kb-col"><div class="kb-hdr" style="background:${col}15;color:${col};border:1.5px solid ${col}30;border-bottom:none"><span>${SL[status]||status}</span><span style="font-size:11px;opacity:.7">${cb.length}</span></div><div class="kb-body" ondragover="onDO(event)" ondrop="onDP(event,'${status}')">${cards||'<div style="text-align:center;padding:16px;font-size:11px;color:var(--slate-l)">Vacío</div>'}</div></div>`;
+  }).join('');
+  return`<div class="ph"><div><div class="pt">Kanban</div><div class="ps">Arrastrá o usá ← → para mover</div></div></div><div class="kb-wrap">${cols}</div>`;
+}
+function onDS(e,fid){dragId=fid;e.dataTransfer.effectAllowed='move'}
+function onDO(e){e.preventDefault();e.currentTarget.classList.add('dov')}
+function onDP(e,ns){e.preventDefault();e.currentTarget.classList.remove('dov');if(dragId){mvKB(dragId,ns);dragId=null}}
+document.addEventListener('dragend',()=>document.querySelectorAll('.kb-body').forEach(el=>el.classList.remove('dov')));
+async function mvKB(fid,ns){if(!ns)return;const b=brands.find(x=>x.fid===fid);if(!b)return;const old=b.status;b.status=ns;if(ns==='Conseguida'&&!b.achievedDate)b.achievedDate=today();addLog(b,'status_change',`${SL[old]} → ${SL[ns]}`);await saveB(b);toast(`${b.brand} → ${SL[ns]}`)}
+
+// ── REMINDERS ──
+function renderRem(){
+  const rem=getRem();
+  const cards=rem.map(b=>{const d=dAgo(b.lastContactDate);const lv=d>=21?'urg':d>=14?'wrn':'ok';const fc=b.followupCount||0;const sug=fc===0?'→ Enviar seguimiento 1':fc===1?'→ Enviar seguimiento 2':'→ Evaluar cerrar';const dl=lv==='urg'?'Urgente':lv==='wrn'?'Atención':'Pendiente';return`<div class="rc ${lv}" onclick="openBM('${b.fid}')"><div class="ri"><div class="rbrand">${esc(b.brand)} ${coTag(b)}</div><div class="rdet">${b.category?catIcon(b.category)+' '+esc(b.category)+' · ':''} ${b.lastContactDate?'Último: '+b.lastContactDate:''} · ${fc} seg.</div><div class="ract">${sug}</div></div><div class="rdp"><div class="rdn">${d}</div><div class="rdl">${dl}</div></div></div>`}).join('');
+  return`<div class="ph"><div><div class="pt">Recordatorios</div><div class="ps">Sin respuesta en 7+ días</div></div></div>
+  <div style="display:flex;gap:8px;margin-bottom:20px;flex-wrap:wrap"><span class="badge b-neg" style="padding:4px 12px">21+ días — urgente</span><span class="badge b-conv" style="padding:4px 12px">14–20 días</span><span class="badge b-cons" style="padding:4px 12px">7–13 días</span></div>
+  <div>${rem.length===0?'<div class="empty"><div class="empty-ico">🎉</div><div class="empty-t">Todo al día</div><div class="empty-s">Sin seguimientos pendientes</div></div>':cards}</div>`;
+}
+
+// ── ACHIEVED ──
+function renderAch(){
+  const ach=getAch();
+  if(!ach.length)return`<div class="ph"><div><div class="pt">Conseguidas ✦</div></div></div><div class="empty" style="margin:16px 24px"><div class="empty-ico">🌟</div><div class="empty-t">Todavía no hay marcas conseguidas</div><div class="empty-s">Cuando cierres una aparecerá aquí</div></div>`;
+  const byco=CO_KEYS.map(k=>({co:COMPANIES[k],items:ach.filter(a=>a._achCo===k)})).filter(x=>x.items.length);
+  const hdr=`<div class="lh"><span>Marca</span><span>Empresa</span><span>Categoría</span><span>Fecha</span><span>Notas</span><span>Acciones</span></div>`;
+  const sections=byco.map(({co,items})=>{
+    const cls={'Milho':'co-m','Tumar':'co-t','Joacan':'co-j'}[co.key]||'co-e';
+    const rows=items.map(b=>`<div class="bc" onclick="openBM('${b.fid}')">
+      <div><div class="bname">🏆 ${esc(b.brand)}</div></div>
+      ${coTag(b)}<span class="cattag">${b.category?catIcon(b.category)+' '+esc(b.category):''}</span>
+      <span style="font-size:12px;color:var(--text2)">${b._achDate?fmtD(b._achDate):''}</span>
+      <span style="font-size:12px;color:var(--text2)">${esc((b._achNotes||'').substring(0,35))}</span>
+      <div style="display:flex;gap:4px;align-items:center;justify-content:flex-end">
+        <button class="mailbtn" onclick="event.stopPropagation();qMail('${b.fid}')">✉ Hoy</button>
+        <button class="btn bs btn-ico btn-sm" onclick="event.stopPropagation();openBMTab('${b.fid}','actividad')" style="font-size:13px">💬</button>
+        <button class="btn bs btn-ico btn-sm" onclick="event.stopPropagation();openBM('${b.fid}')">✎</button>
+        <button class="btn bd btn-ico btn-sm" onclick="event.stopPropagation();removeAchievement('${b.fid}','${co.key}')">✕</button>
+      </div>
+    </div>`).join('');
+    return`<div class="co-section" style="margin-bottom:16px"><div class="co-section-hdr ${co.key.toLowerCase()}"><span class="cotag ${cls}">${co.short}</span><span class="co-name">${co.label}</span><span class="co-count">${items.length} conseguida${items.length!==1?'s':''}</span></div>${hdr}<div class="bl">${rows}</div></div>`;
+  }).join('');
+  return`<div class="ph"><div><div class="pt">Conseguidas ✦</div><div class="ps">${ach.length} en total</div></div></div><div class="page-body">${sections}</div>`;
+}
+
